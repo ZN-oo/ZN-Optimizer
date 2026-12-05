@@ -1,0 +1,35 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / 'assets'
+
+class LogoIntegrationTests(unittest.TestCase):
+    def test_required_logo_assets_exist(self):
+        for name in (
+            'zn_optimizer_logo_full.webp',
+            'zn_optimizer_wordmark.png',
+            'zn_optimizer_icon.png',
+            'zn_optimizer_mascot.png',
+            'zn_optimizer.ico',
+        ):
+            with self.subTest(asset=name):
+                self.assertTrue((ASSETS / name).is_file())
+                self.assertGreater((ASSETS / name).stat().st_size, 1000)
+
+    def test_application_loads_logo_and_window_icon(self):
+        source = (ROOT / 'main.py').read_text(encoding='utf-8')
+        self.assertIn('QIcon', source)
+        self.assertIn("'zn_optimizer.ico'", source)
+        self.assertIn("'zn_optimizer_mascot.png'", source)
+        self.assertIn('DwmSetWindowAttribute', source)
+        self.assertIn('apply_dark_titlebar', source)
+        self.assertIn('resource_path(', source)
+
+    def test_build_embeds_windows_icon(self):
+        build = (ROOT / 'build.bat').read_text(encoding='utf-8')
+        self.assertIn('--icon "assets\\zn_optimizer.ico"', build)
+        self.assertIn('--add-data "assets;assets"', build)
+
+if __name__ == '__main__':
+    unittest.main()

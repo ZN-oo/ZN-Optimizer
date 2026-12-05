@@ -1,0 +1,5 @@
+[{"name":"Free Fire (emulador)","aliases":["free fire","free fire max","ff","bluestacks","ldplayer","gameloop"],"exe":["HD-Player.exe","dnplayer.exe","aow_exe.exe"],"emulator":true,"ram_gb":8,"cores":4,
+"settings":{
+"low":{"Resolução do emulador":"1280x720 (HD)","Gráficos do jogo":"Suave","Limite de FPS":"60"},
+"mid":{"Resolução do emulador":"1600x900","Gráficos do jogo":"Equilibrado","Limite de FPS":"60"},
+"high":{"Resolução do emulador":"1920x1080","Gráficos do jogo":"Alto","Limite de FPS":"90 (se emulador e monitor suportarem)"}}}]

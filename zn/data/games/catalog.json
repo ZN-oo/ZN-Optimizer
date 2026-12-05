@@ -1,0 +1,9 @@
+[{"name":"GTA V","aliases":["gta 5","gta"],"exe":["GTA5.exe"],"ram_gb":16,"vram_gb":4,"cores":4},
+{"name":"Fortnite","aliases":[],"exe":["FortniteClient-Win64-Shipping.exe"],"ram_gb":16,"vram_gb":4,"cores":4},
+{"name":"Valorant","aliases":["valo"],"exe":["VALORANT-Win64-Shipping.exe"],"ram_gb":8,"vram_gb":2,"cores":4},
+{"name":"Counter-Strike 2","aliases":["cs2","csgo"],"exe":["cs2.exe"],"ram_gb":8,"vram_gb":2,"cores":4},
+{"name":"League of Legends","aliases":["lol"],"exe":["League of Legends.exe"],"ram_gb":8,"vram_gb":1,"cores":2},
+{"name":"Apex Legends","aliases":["apex"],"exe":["r5apex.exe","r5apex_dx12.exe"],"ram_gb":16,"vram_gb":4,"cores":4},
+{"name":"Rust","aliases":[],"exe":["RustClient.exe"],"ram_gb":16,"vram_gb":4,"cores":4},
+{"name":"Roblox","aliases":[],"exe":["RobloxPlayerBeta.exe"],"ram_gb":8,"vram_gb":1,"cores":2},
+{"name":"Euro Truck Simulator 2","aliases":["ets2"],"exe":["eurotrucks2.exe"],"ram_gb":8,"vram_gb":2,"cores":2}]

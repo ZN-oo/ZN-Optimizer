@@ -1,0 +1,913 @@
+import sys, os, time, html, platform, psutil
+from collections import deque
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
+from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF
+from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon
+from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater
+from core.common import load, save, log, fmt, APP
+
+TIER = {'low': 'Entrada', 'mid': 'Intermediário', 'high': 'Avançado'}
+MODES = ['seguro', 'equilibrado', 'desempenho']
+PROTECT = {'system', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe', 'winlogon.exe', 'services.exe', 'lsass.exe',
+           'svchost.exe', 'dwm.exe', 'explorer.exe', 'msmpeng.exe', 'fontdrvhost.exe', 'system idle process', 'memory compression'}
+GRAD = 'qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF1744,stop:1 #B026FF)'
+QSS = f"""
+* {{font-family:'Segoe UI'; color:#F4F0FA; font-size:13px}}
+#root {{background:transparent}}
+QWidget#mainArea, QStackedWidget, QStackedWidget>QWidget {{background:transparent}}
+QScrollArea {{background:transparent;border:none}}
+QScrollArea::viewport {{background:transparent}}
+QScrollArea>QWidget>QWidget {{background:transparent}}
+#side {{background:#0D0B19; border-right:1px solid #302044}}
+#topbar {{background:#100D1D; border-bottom:1px solid #49205C}}
+#h1 {{font-size:25px; font-weight:800}}
+#card {{background:#121020; border:1px solid #302044; border-radius:13px; padding:12px; color:#A9A1B9}}
+QFrame#panel {{background:rgba(15,13,27,218); border:1px solid #3A2452; border-top:2px solid #C447D8; border-radius:13px}}
+#panel QLabel {{background:transparent}}
+QPushButton {{background:#171326; border:1px solid #59316F; border-radius:9px; padding:8px 13px}}
+QPushButton:hover {{background:#29143D; border-color:#D34CDB}}
+QPushButton:pressed {{background:#3B174B}}
+#nav {{border:none; text-align:left; padding:11px 13px; color:#B8AEC9; background:transparent; font-size:13px; margin:2px 7px; border-radius:9px}}
+#nav:hover {{color:#FFFFFF; background:rgba(181,55,207,42)}}
+#nav:checked {{color:#FFFFFF; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8B174E,stop:1 #522080); border:1px solid #B53BCB}}
+#cta {{background:{GRAD}; border:none; font-weight:800; padding:14px; font-size:14px}}
+#ctaR {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #A30D36,stop:1 #D52D75); border:1px solid #F05A8C; border-radius:12px}}
+#ctaP {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #64208D,stop:1 #A52CC5); border:1px solid #D85AEC; border-radius:12px}}
+#ctaR:hover,#ctaP:hover {{border-color:#FFFFFF}}
+#fav {{background:#19142A; border:1px solid #44275D; border-radius:12px; padding:0}}
+#fav:hover {{border-color:#D34CDB; background:#28143C}}
+QLineEdit,QComboBox,QTextEdit,QListWidget,QTableWidget {{background:#121020; border:1px solid #3A2A55; border-radius:8px; padding:7px; gridline-color:#09090D; selection-background-color:#8A2BE2}}
+QCheckBox {{spacing:8px; color:#E9E1F1}}
+QScrollArea {{border:none; background:transparent}}
+QScrollBar:vertical {{background:transparent; width:9px; margin:0}}
+QScrollBar:horizontal {{background:transparent; height:9px; margin:0}}
+QScrollBar::handle:vertical,QScrollBar::handle:horizontal {{background:#66327D; border-radius:4px; min-height:24px; min-width:24px}}
+QScrollBar::handle:vertical:hover,QScrollBar::handle:horizontal:hover {{background:#C044D8}}
+QScrollBar::add-line,QScrollBar::sub-line {{width:0; height:0}}
+QScrollBar::add-page,QScrollBar::sub-page {{background:transparent}}
+QHeaderView::section {{background:#0D0B19; color:#BBAFCB; border:none; padding:8px}}
+QListWidget::item:selected,QTableWidget::item:selected {{background:#64208D}}
+"""
+
+class Root(QWidget):
+    # janela principal: desenha a imagem de fundo (se houver) e escurece por cima
+    def __init__(s):
+        super().__init__(); s.pm = None; s._sc = None; s._k = None; s.dim = 65
+        s.setAttribute(Qt.WA_OpaquePaintEvent, True)
+    def set_bg(s, path, dim):
+        s.dim = dim; s._k = None; im = QImage(path) if path and os.path.isfile(path) else None
+        s.pm = QPixmap.fromImage(im) if im is not None and not im.isNull() else None
+        s._sc = None; s._k = None
+        s.update()
+    def paintEvent(s, e):
+        p = QPainter(s); p.setRenderHint(QPainter.SmoothPixmapTransform, True); p.fillRect(s.rect(), QColor('#09090D'))
+        if s.pm:
+            if s._k != s.size(): s._sc = s.pm.scaled(s.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation); s._k = s.size()
+            p.drawPixmap((s.width() - s._sc.width()) // 2, (s.height() - s._sc.height()) // 2, s._sc)
+            p.fillRect(s.rect(), QColor(9, 9, 13, int(255 * s.dim / 100)))
+
+def cpu_ghz():
+    try: f = psutil.cpu_freq(); return f.current / 1000 if f else None
+    except Exception: return None
+
+SYSDRIVE = os.environ.get('SystemDrive', 'C:') + os.sep
+
+def resource_path(relative):
+    """Resolve assets both in source runs and in a PyInstaller bundle."""
+    base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, relative)
+
+FAV = {'FiveM': ('FM', 'FiveM'), 'Free Fire (emulador)': ('FF', 'Free Fire'), 'GTA V': ('V', 'GTA V'), 'Roblox': ('RB', 'Roblox'), 'Valorant': ('VL', 'Valorant')}
+
+class Hero(QWidget):
+    def __init__(s): super().__init__(); s.setFixedHeight(176); s.info = ''
+    def paintEvent(s, e):
+        p = QPainter(s); p.setRenderHint(QPainter.Antialiasing); w, h = s.width(), s.height()
+        cp = QPainterPath(); cp.addRoundedRect(QRectF(0, 0, w, h), 16, 16); p.setClipPath(cp)
+        g = QLinearGradient(0, 0, w, 0); g.setColorAt(0, QColor(40, 4, 14, 235)); g.setColorAt(.55, QColor(78, 6, 30, 225)); g.setColorAt(1, QColor(58, 14, 110, 235)); p.fillRect(s.rect(), g)
+        for cx, cy, col in ((.72, .25, QColor(255, 23, 68)), (.96, .85, QColor(176, 38, 255))):
+            rg = QRadialGradient(w * cx, h * cy, h * 1.3); c0 = QColor(col); c0.setAlpha(150); c1 = QColor(col); c1.setAlpha(0); rg.setColorAt(0, c0); rg.setColorAt(1, c1); p.fillRect(s.rect(), rg)
+        f = QFont('Segoe UI'); f.setPixelSize(150); f.setBold(True); f.setItalic(True); p.setFont(f); p.setPen(QColor(255, 255, 255, 26)); p.drawText(QRectF(0, 0, w - 30, h), Qt.AlignRight | Qt.AlignVCenter, 'ZN')
+        f = QFont('Segoe UI'); f.setPixelSize(22); f.setBold(True); f.setItalic(True); p.setFont(f); p.setPen(QColor('#FFFFFF')); p.drawText(32, 46, 'Bem-vindo ao')
+        f = QFont('Segoe UI'); f.setPixelSize(54); f.setBold(True); f.setItalic(True); tp = QPainterPath(); tp.addText(30, 104, f, 'ZN OPTIMIZER')
+        lg = QLinearGradient(30, 0, 520, 0); lg.setColorAt(0, QColor('#FF1744')); lg.setColorAt(1, QColor('#E040A0')); p.fillPath(tp, QBrush(lg))
+        f = QFont('Segoe UI'); f.setPixelSize(15); p.setFont(f); p.setPen(QColor('#EADCF2')); p.drawText(34, 132, 'Seu PC sempre no máximo desempenho!')
+        f.setPixelSize(12); p.setFont(f); p.setPen(QColor('#B8B0C4')); p.drawText(34, 156, s.info)
+        p.setClipping(False); p.setBrush(Qt.NoBrush); p.setPen(QPen(QColor(176, 38, 255, 130), 1.2)); p.drawRoundedRect(QRectF(.6, .6, w - 1.2, h - 1.2), 16, 16)
+
+class Tile(QWidget):
+    def __init__(s, title, icon, hist=True, scale=None):
+        super().__init__(); s.title, s.icon, s.hist, s.scale = title, icon, hist, scale
+        s.val, s.sub, s.vc = '—', '', QColor('#FFFFFF'); s.d = deque([0] * 40, maxlen=40); s.setMinimumHeight(118)
+    def set(s, val, sub='', push=None, color=None):
+        s.val, s.sub, s.vc = val, sub, QColor(color or '#FFFFFF')
+        if push is not None: s.d.append(push)
+        s.update()
+    def paintEvent(s, e):
+        p = QPainter(s); p.setRenderHint(QPainter.Antialiasing); w, h = s.width(), s.height()
+        p.setBrush(QColor(21, 21, 29, 185)); p.setPen(QPen(QColor(255, 23, 68, 110), 1.2)); p.drawRoundedRect(QRectF(1, 1, w - 2, h - 2), 12, 12)
+        f = QFont('Segoe UI Emoji'); f.setPixelSize(26); p.setFont(f); p.setPen(QColor('#FFFFFF')); p.drawText(QRectF(12, 10, 36, 36), Qt.AlignCenter, s.icon)
+        f = QFont('Segoe UI'); f.setPixelSize(13); p.setFont(f); p.setPen(QColor('#E8E0F0')); p.drawText(52, 24, p.fontMetrics().elidedText(s.title, Qt.ElideRight, w - 60))
+        f.setPixelSize(22); f.setBold(True); p.setFont(f); p.setPen(s.vc); p.drawText(52, 54, p.fontMetrics().elidedText(s.val, Qt.ElideRight, w - 60))
+        f = QFont('Segoe UI'); f.setPixelSize(12); p.setFont(f); p.setPen(QColor('#A0A0AD')); p.drawText(52, 73, p.fontMetrics().elidedText(s.sub, Qt.ElideRight, w - 60))
+        if s.hist:
+            top = s.scale or max(max(s.d), 1); n = len(s.d); y0, hh = h - 40, 28; path = QPainterPath()
+            for i, v in enumerate(s.d):
+                x = 12 + i * (w - 24) / (n - 1); y = y0 + hh - hh * min(v, top) / top
+                path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
+            lg = QLinearGradient(0, 0, w, 0); lg.setColorAt(0, QColor('#FF1744')); lg.setColorAt(1, QColor('#B026FF'))
+            p.setPen(QPen(QBrush(lg), 2)); p.setBrush(Qt.NoBrush); p.drawPath(path)
+
+class Gauge(QWidget):
+    def __init__(s, span=270, start=225, cap=''):
+        super().__init__(); s.span, s.start, s.cap = span, start, cap; s.pct = 0; s.text = ''; s.badge = ''; s.bc = QColor('#4cd964')
+    def set(s, pct, text=None, badge='', color='#4cd964'):
+        s.pct = pct; s.text = f'{pct:.0f}%' if text is None else text; s.badge = badge; s.bc = QColor(color); s.update()
+    def paintEvent(s, e):
+        p = QPainter(s); p.setRenderHint(QPainter.Antialiasing); w, h = s.width(), s.height()
+        d = max(40, min(w, h - (60 if (s.cap or s.badge) else 0)) - 28); x = (w - d) / 2; r = QRectF(x, 14, d, d); lw = max(8, d * 0.09)
+        p.setBrush(Qt.NoBrush); p.setPen(QPen(QColor(255, 255, 255, 28), lw, Qt.SolidLine, Qt.RoundCap)); p.drawArc(r, int(s.start * 16), -int(s.span * 16))
+        g = QLinearGradient(x, 0, x + d, 0); g.setColorAt(0, QColor('#FF1744')); g.setColorAt(1, QColor('#B026FF'))
+        p.setPen(QPen(QBrush(g), lw, Qt.SolidLine, Qt.RoundCap)); p.drawArc(r, int(s.start * 16), -int(s.span * min(s.pct, 100) / 100 * 16))
+        f = QFont('Segoe UI'); f.setBold(True); f.setPixelSize(int(d * 0.24)); p.setFont(f); p.setPen(QColor('#FFFFFF')); p.drawText(r, Qt.AlignCenter, s.text)
+        if s.cap: f = QFont('Segoe UI'); f.setPixelSize(15); p.setFont(f); p.drawText(QRectF(0, d + 24, w, 22), Qt.AlignCenter, s.cap)
+        if s.badge: f = QFont('Segoe UI'); f.setBold(True); f.setPixelSize(17); p.setFont(f); p.setPen(s.bc); p.drawText(QRectF(0, d + 48, w, 24), Qt.AlignCenter, '● ' + s.badge)
+
+class Bars(QWidget):
+    def __init__(s): super().__init__(); s.d = deque([0] * 32, maxlen=32); s.setMinimumHeight(110)
+    def push(s, v): s.d.append(v); s.update()
+    def paintEvent(s, e):
+        p = QPainter(s); p.setRenderHint(QPainter.Antialiasing); w, h = s.width(), s.height(); bw = (w - 8) / len(s.d); p.setPen(Qt.NoPen)
+        for i, v in enumerate(s.d):
+            bh = max(3, (h - 12) * v / 100); g = QLinearGradient(0, h - 6 - bh, 0, h - 6); g.setColorAt(0, QColor('#B026FF')); g.setColorAt(1, QColor('#FF1744'))
+            p.setBrush(QBrush(g)); p.drawRoundedRect(QRectF(4 + i * bw + 2, h - 6 - bh, bw - 4, bh), 2, 2)
+
+def panel(title, *items):
+    f = QFrame(); f.setObjectName('panel'); l = QVBoxLayout(f); l.setContentsMargins(16, 12, 16, 12)
+    if title: t = QLabel(title); t.setStyleSheet('font-weight:700; font-size:14px'); l.addWidget(t)
+    for x in items: l.addWidget(x) if isinstance(x, QWidget) else l.addLayout(x)
+    return f
+
+def bigbtn(title, sub, emoji, obj, fn):
+    b = QPushButton(); b.setObjectName(obj); b.setMinimumHeight(92); b.clicked.connect(fn); l = QHBoxLayout(b); l.setContentsMargins(16, 8, 16, 8)
+    ic = QLabel(emoji); ic.setStyleSheet('font-size:34px')
+    tx = QLabel(f'<span style="font-size:19px;font-weight:800;font-style:italic">{title}</span><br><span style="font-size:12px;color:#ffe3ea">{sub}</span>')
+    for x in (ic, tx): x.setAttribute(Qt.WA_TransparentForMouseEvents); l.addWidget(x)
+    l.insertStretch(0); l.addStretch(); return b
+
+class Worker(QThread):
+    done = Signal(object)
+    def __init__(s, fn): super().__init__(); s.fn = fn
+    def run(s):
+        try: s.done.emit(s.fn())
+        except Exception as e: log(f'Erro: {e}'); s.done.emit(None)
+
+def disks_txt():
+    out = []
+    for p in psutil.disk_partitions():
+        try: u = psutil.disk_usage(p.mountpoint); out.append(f'{p.device} {fmt(u.used)}/{fmt(u.total)} ({u.percent:.0f}%)')
+        except Exception: pass
+    return '   |   '.join(out)
+
+def page(title):
+    w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background: transparent;')
+    v = QVBoxLayout(w); v.setContentsMargins(28, 24, 28, 24)
+    t = QLabel(title); t.setObjectName('h1'); v.addWidget(t); return w, v
+
+class App(QMainWindow):
+    def __init__(s):
+        super().__init__(); s.setWindowTitle('ZN Optimizer'); s.resize(1500, 900); s.setMinimumSize(1120, 720)
+        # Ícone oficial do ZN na barra de título, janela e taskbar do Windows.
+        app_icon = QIcon(resource_path(os.path.join('assets', 'zn_optimizer.ico')))
+        if not app_icon.isNull():
+            s.setWindowIcon(app_icon)
+            app = QApplication.instance()
+            if app is not None: app.setWindowIcon(app_icon)
+        s._ws = []; s.tmp = None; s.ping = False; s._io = None; s._busy = set(); s.cpuh = deque(maxlen=30); s.items = []; s.shown = []; s.active = bool(load('state.json', {}).get('active')); s.n = 0
+        s.lib = optimizer.library(); s.hw = hardware.saved()
+        root = Root(); root.setObjectName('root'); root.setAttribute(Qt.WA_StyledBackground, False); s.root = root; s.setCentralWidget(root)
+        _st = load('state.json', {}); root.set_bg(_st.get('app_bg'), _st.get('bg_dim', 35))
+        L = QHBoxLayout(root); L.setContentsMargins(0, 0, 0, 0); L.setSpacing(0)
+        side = QWidget(); side.setObjectName('side'); side.setFixedWidth(204); sl = QVBoxLayout(side); sl.setContentsMargins(8, 16, 8, 14); sl.setSpacing(3)
+        # Marca lateral: avatar enviado pelo usuário + wordmark compacto.
+        brand_wrap = QWidget(); brand_wrap.setFixedHeight(96)
+        brand_l = QHBoxLayout(brand_wrap); brand_l.setContentsMargins(4, 4, 4, 4); brand_l.setSpacing(9)
+        brand = QLabel(); brand.setFixedSize(82, 82); brand.setAlignment(Qt.AlignCenter)
+        brand.setStyleSheet('background:#100D1D;border:1px solid #49205C;border-radius:10px;padding:0;')
+        mascot_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
+        if not mascot_pixmap.isNull():
+            brand.setPixmap(mascot_pixmap.scaled(78, 78, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            brand.setToolTip('ZN Optimizer — mascote oficial')
+        else:
+            brand.setText('ZN')
+        brand_l.addWidget(brand, 0, Qt.AlignVCenter)
+        brand_name = QLabel('<span style="font-size:21px;font-weight:900;font-style:italic;color:#FF315D">ZN</span><br><span style="font-size:10px;font-weight:800;letter-spacing:2px;color:#C34BE0">OPTIMIZER</span>')
+        brand_name.setTextFormat(Qt.RichText); brand_name.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
+        brand_name.setStyleSheet('background:transparent;border:0;padding:0;')
+        brand_l.addWidget(brand_name, 1)
+        sl.addWidget(brand_wrap)
+        sep = QFrame(); sep.setFrameShape(QFrame.HLine); sep.setStyleSheet('color:#342044;'); sl.addWidget(sep)
+        # Menu lateral rolável: mantém Atualizações acessível mesmo em telas menores.
+        nav_content = QWidget(); nav_layout = QVBoxLayout(nav_content)
+        nav_layout.setContentsMargins(0, 2, 0, 2); nav_layout.setSpacing(3)
+        nav_scroll = QScrollArea(); nav_scroll.setObjectName('sideNavScroll')
+        nav_scroll.setWidgetResizable(True); nav_scroll.setFrameShape(QFrame.NoFrame)
+        nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        nav_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        nav_scroll.setStyleSheet('QScrollArea#sideNavScroll{background:transparent;border:0;} QScrollArea#sideNavScroll QWidget{background:transparent;} QScrollBar:vertical{background:#100C19;width:6px;margin:2px 0;border-radius:3px;} QScrollBar::handle:vertical{background:#74318D;min-height:24px;border-radius:3px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}')
+        nav_scroll.setWidget(nav_content); sl.addWidget(nav_scroll, 1)
+        s.pages = QStackedWidget(); s.pages.setObjectName('pages'); s.pages.setAttribute(Qt.WA_TranslucentBackground, True); s.pages.setStyleSheet('background: transparent;'); s.nav = QButtonGroup(s)
+        for b in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates): s.pages.addWidget(b())
+        def section(text):
+            x = QLabel(text.upper()); x.setStyleSheet('color:#756A87;font-size:9px;font-weight:700;letter-spacing:2px;padding:9px 12px 2px'); nav_layout.addWidget(x)
+        def add(icon, name, fn, page=None):
+            btn = QPushButton(f'{icon}   {name}'); btn.setObjectName('nav'); btn.setMinimumHeight(37); nav_layout.addWidget(btn)
+            if page is not None: btn.setCheckable(True); s.nav.addButton(btn, page)
+            btn.clicked.connect(lambda _=False, f=fn: f())
+        section('Assistente')
+        add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
+        section('Principal')
+        add('⌂', 'Dashboard', lambda: s.go(0), 0); add('✦', 'Otimização Inteligente', s.smart); add('▧', 'Limpeza', lambda: s.go(1), 1)
+        section('Jogos')
+        add('⌘', 'Game Booster', lambda: s.go(2), 2); add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True)); add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True))
+        section('Sistema')
+        add('▦', 'Processos', lambda: s.go(3), 3); add('◉', 'Papel de parede', lambda: s.go(4), 4); add('↻', 'Atualizações', lambda: s.go(6), 6)
+        nav_layout.addStretch()
+        s.nav.button(0).setChecked(True)
+        rd = QPushButton('↻  Redetectar hardware'); rd.setObjectName('nav'); rd.clicked.connect(lambda: s.run(hardware.detect, s.set_hw)); sl.addWidget(rd)
+        main_area = QWidget(); main_area.setObjectName('mainArea'); main_area.setAttribute(Qt.WA_TranslucentBackground, True); main_area.setStyleSheet('background: transparent;'); main_l = QVBoxLayout(main_area); main_l.setContentsMargins(0, 0, 0, 0); main_l.setSpacing(0)
+        top = QFrame(); top.setObjectName('topbar'); top.setFixedHeight(72); tl = QHBoxLayout(top); tl.setContentsMargins(24, 8, 22, 8)
+        welcome = QVBoxLayout(); title = QLabel('Welcome to ZN Optimizer'); title.setStyleSheet('font-size:18px;font-weight:800;color:#F7EFFF'); sub = QLabel('Seu otimizador premium para PC'); sub.setStyleSheet('font-size:10px;color:#A99BB8'); welcome.addWidget(title); welcome.addWidget(sub); tl.addLayout(welcome); tl.addStretch()
+        def top_metric(caption, initial):
+            box = QFrame(); box.setStyleSheet('QFrame{background:#1B1429;border:1px solid #44265E;border-radius:8px} QLabel{border:0;background:transparent}')
+            box.setFixedSize(92, 44); bx = QVBoxLayout(box); bx.setContentsMargins(8, 3, 8, 3); a = QLabel(caption); a.setStyleSheet('font-size:9px;color:#A99BB8'); b = QLabel(initial); b.setStyleSheet('font-size:13px;font-weight:800;color:#F4D5FF'); bx.addWidget(a); bx.addWidget(b); tl.addWidget(box); return b
+        s.top_cpu = top_metric('CPU', '—'); s.top_uptime = top_metric('UPTIME', '—'); s.top_ram = top_metric('RAM', '—')
+        main_l.addWidget(top); main_l.addWidget(s.pages, 1)
+        L.addWidget(side); L.addWidget(main_area, 1)
+        s.run(cleaner.scan, s.got_tmp)
+        if s.hw: s.set_hw(s.hw)
+        else: s.run(hardware.detect, s.set_hw)
+        psutil.cpu_percent(); s.t = QTimer(s); s.t.timeout.connect(s.tick); s.t.start(1000)
+        QTimer.singleShot(4500, s.auto_check_updates)
+
+    def showEvent(s, event):
+        super().showEvent(event)
+        # Ativa a barra de título escura do Windows sem substituir os controles nativos.
+        QTimer.singleShot(0, s.apply_dark_titlebar)
+
+    def apply_dark_titlebar(s):
+        if sys.platform != 'win32':
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+            hwnd = wintypes.HWND(int(s.winId()))
+            dwm = ctypes.WinDLL('dwmapi')
+            setter = dwm.DwmSetWindowAttribute
+            setter.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+            setter.restype = wintypes.HRESULT
+
+            # O atributo 20 é usado nas versões recentes; 19 cobre builds anteriores.
+            dark = ctypes.c_int(1)
+            for attribute in (20, 19):
+                result = setter(hwnd, attribute, ctypes.byref(dark), ctypes.sizeof(dark))
+                if result == 0:
+                    break
+
+            # Força a faixa superior para preto e mantém os textos dos controles legíveis.
+            caption = ctypes.c_uint(0x00000000)  # preto
+            text = ctypes.c_uint(0x00FFFFFF)     # branco
+            setter(hwnd, 35, ctypes.byref(caption), ctypes.sizeof(caption))
+            setter(hwnd, 36, ctypes.byref(text), ctypes.sizeof(text))
+        except Exception as exc:
+            # Em versões não compatíveis do Windows, mantém a barra nativa sem interromper o app.
+            try:
+                log(f'Não foi possível aplicar a barra de título escura: {exc}')
+            except Exception:
+                pass
+
+    def run(s, fn, cb): s._ws = [x for x in s._ws if x.isRunning()]; w = Worker(fn); w.done.connect(cb); s._ws.append(w); w.start()
+    def go(s, i): s.pages.setCurrentIndex(i); s.nav.button(i).setChecked(True)
+
+    # ---- Central de Ajuda com IA
+    def p_help(s):
+        w, v = page('Central de Ajuda com IA')
+        intro = QFrame(); intro.setObjectName('panel'); il = QHBoxLayout(intro); il.setContentsMargins(16, 12, 16, 12)
+        icon = QLabel('✦'); icon.setStyleSheet('font-size:34px;color:#D34CDB;font-weight:900'); il.addWidget(icon)
+        intro_text = QVBoxLayout(); h = QLabel('ZN ASSISTANT'); h.setStyleSheet('font-size:17px;font-weight:900;color:#F7EFFF;letter-spacing:1px')
+        d = QLabel('Tire dúvidas, entenda os recursos e receba orientações para cuidar do seu PC.')
+        d.setStyleSheet('font-size:11px;color:#B8AEC9'); intro_text.addWidget(h); intro_text.addWidget(d); il.addLayout(intro_text, 1)
+        s.help_status = QLabel('● Ajuda offline pronta'); s.help_status.setStyleSheet('color:#45D6A0;font-weight:700;font-size:11px'); il.addWidget(s.help_status)
+        v.addWidget(intro)
+
+        mode_panel = QFrame(); mode_panel.setObjectName('panel'); ml = QHBoxLayout(mode_panel); ml.setContentsMargins(12, 9, 12, 9)
+        ml.addWidget(QLabel('Modo do assistente:'))
+        ai_settings = load('state.json', {}).get('ai_settings', {})
+        s.help_mode = QComboBox(); s.help_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)']); s.help_mode.setCurrentIndex(1 if ai_settings.get('mode') == 'ollama' else 0); s.help_mode.currentIndexChanged.connect(s.help_mode_changed); s.help_mode.setMinimumWidth(220); ml.addWidget(s.help_mode)
+        ml.addWidget(QLabel('Modelo:'))
+        s.help_model = QLineEdit(ai_settings.get('model', 'qwen2.5:3b')); s.help_model.setMaximumWidth(150); ml.addWidget(s.help_model)
+        ml.addWidget(QLabel('Servidor local:'))
+        s.help_endpoint = QLineEdit(ai_settings.get('endpoint', 'http://127.0.0.1:11434/api/chat')); s.help_endpoint.setMinimumWidth(240); ml.addWidget(s.help_endpoint, 1)
+        s.help_test = QPushButton('Testar Ollama'); s.help_test.clicked.connect(lambda: s.send_help('Teste de conexão: responda apenas "Conexão local funcionando".', test=True)); ml.addWidget(s.help_test)
+        v.addWidget(mode_panel)
+        note = QLabel('Offline: responde com orientações integradas ao ZN. Ollama: usa um modelo instalado no seu PC; não envia perguntas para a nuvem. Instale/inicie o Ollama e baixe um modelo antes de conectar.')
+        note.setWordWrap(True); note.setStyleSheet('font-size:10px;color:#A99BB8;padding:2px 4px'); v.addWidget(note)
+
+        chat = QFrame(); chat.setObjectName('panel'); cl = QVBoxLayout(chat); cl.setContentsMargins(12, 12, 12, 12)
+        ch = QHBoxLayout(); label = QLabel('CONVERSA'); label.setStyleSheet('font-size:12px;font-weight:800;color:#EAD5F4;letter-spacing:1px'); ch.addWidget(label); ch.addStretch()
+        clear = QPushButton('Limpar conversa'); clear.clicked.connect(s.help_clear); ch.addWidget(clear); cl.addLayout(ch)
+        s.help_history = []
+        s.help_chat = QTextEdit(); s.help_chat.setReadOnly(True); s.help_chat.setMinimumHeight(300); s.help_chat.setPlaceholderText('Sua conversa com a Central de Ajuda aparecerá aqui.')
+        s.help_chat.append('<p style="color:#D9B2F2"><b>ZN Assistant</b> · Olá! Posso ajudar com limpeza, RAM, CPU, Game Booster, FiveM, Free Fire, papel de parede, drivers, internet e restauração. O que está acontecendo?</p>')
+        cl.addWidget(s.help_chat, 1)
+        quick = QHBoxLayout()
+        for caption, question in [('PC lento', 'Meu PC está lento. Por onde começo?'), ('FiveM', 'Como configurar uma otimização segura para FiveM?'), ('Free Fire', 'Como otimizar o Free Fire no emulador?'), ('Limpeza', 'Como liberar espaço sem apagar arquivos importantes?'), ('Papel de parede', 'Meu papel de parede do aplicativo não aparece. O que faço?')]:
+            b = QPushButton(caption); b.setObjectName('fav'); b.clicked.connect(lambda _=False, q=question: s.send_help(q)); quick.addWidget(b)
+        cl.addLayout(quick)
+        entry = QHBoxLayout(); s.help_input = QLineEdit(); s.help_input.setPlaceholderText('Digite sua dúvida sobre o ZN Optimizer ou seu computador...'); s.help_input.returnPressed.connect(s.send_help); entry.addWidget(s.help_input, 1)
+        s.help_send = QPushButton('Enviar  ➤'); s.help_send.setObjectName('cta'); s.help_send.setMinimumWidth(120); s.help_send.clicked.connect(lambda: s.send_help()); entry.addWidget(s.help_send); cl.addLayout(entry)
+        v.addWidget(chat, 1)
+        s.help_mode_changed(s.help_mode.currentIndex())
+        return w
+
+    def help_mode_changed(s, index):
+        ollama = index == 1
+        if hasattr(s, 'help_model'):
+            s.help_model.setEnabled(ollama); s.help_endpoint.setEnabled(ollama); s.help_test.setEnabled(ollama)
+            s.help_status.setText('● Ollama local selecionado' if ollama else '● Ajuda offline pronta')
+            s.help_status.setStyleSheet('color:#D34CDB;font-weight:700;font-size:11px' if ollama else 'color:#45D6A0;font-weight:700;font-size:11px')
+
+    def help_context(s):
+        ctx = {}
+        try:
+            if s.hw:
+                ctx['cpu'] = s.hw.get('cpu')
+                ctx['gpus'] = s.hw.get('gpus', [])
+                ctx['ram_total_gb'] = round(psutil.virtual_memory().total / (1024 ** 3), 1)
+            ctx['windows'] = platform.platform()
+            ctx['ram_usage_percent'] = round(psutil.virtual_memory().percent, 1)
+            ctx['cpu_usage_percent'] = round(psutil.cpu_percent(interval=None), 1)
+        except Exception:
+            pass
+        return ctx
+
+    def help_clear(s):
+        s.help_history = []
+        s.help_chat.clear()
+        s.help_chat.append('<p style="color:#D9B2F2"><b>ZN Assistant</b> · Conversa limpa. Em que posso ajudar?</p>')
+
+    def send_help(s, question=None, test=False):
+        q = (question if question is not None else s.help_input.text()).strip()
+        if not q: return
+        if not test:
+            s.help_input.clear()
+            s.help_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
+        s.help_status.setText('● Consultando...')
+        s.help_send.setEnabled(False)
+        mode = 'ollama' if s.help_mode.currentIndex() == 1 else 'offline'
+        model = s.help_model.text().strip()
+        endpoint = s.help_endpoint.text().strip()
+        st = load('state.json', {}); st['ai_settings'] = {'mode': mode, 'model': model, 'endpoint': endpoint}; save('state.json', st)
+        context = s.help_context()
+        history = list(s.help_history)
+        def job():
+            try:
+                return ai_assistant.ask(q, mode, context, endpoint, model, history)
+            except Exception as exc:
+                return {'answer': f'Não consegui usar o assistente selecionado. {exc}\n\nVocê pode voltar para Ajuda integrada (offline), que funciona sem conexão.', 'mode': 'Aviso de conexão'}
+        worker = Worker(job); worker.done.connect(lambda result: s.help_received(result, test, q, mode)); s._ws.append(worker); worker.start()
+
+    def help_received(s, result, test=False, question=None, mode=None):
+        s.help_send.setEnabled(True)
+        if not result:
+            result = {'answer': 'Não foi possível obter uma resposta. Tente novamente no modo offline.', 'mode': 'Ajuda integrada'}
+        answer_text = str(result.get('answer', ''))
+        if not test and question and mode == 'ollama':
+            s.help_history.extend([{'role': 'user', 'content': question}, {'role': 'assistant', 'content': answer_text}])
+            s.help_history = s.help_history[-10:]
+        body = html.escape(answer_text).replace('\n', '<br>')
+        label = html.escape(str(result.get('mode', 'ZN Assistant')))
+        s.help_chat.append(f'<p style="color:#D9B2F2"><b>ZN Assistant</b> <span style="color:#8F829F;font-size:10px">· {label}</span><br>{body}</p>')
+        s.help_status.setText('● Resposta pronta')
+        s.help_status.setStyleSheet('color:#45D6A0;font-weight:700;font-size:11px')
+        if test and 'Aviso de conexão' not in result.get('mode', ''):
+            s.help_chat.append('<p style="color:#45D6A0"><b>Teste concluído:</b> o Ollama respondeu.</p>')
+        s.help_chat.verticalScrollBar().setValue(s.help_chat.verticalScrollBar().maximum())
+
+    # ---- Atualizações pelo GitHub Releases
+    def p_updates(s):
+        cfg = load('updates.json', {'repository': 'ZN-oo/ZN-Optimizer', 'auto_check': True})
+        w, v = page('Atualizações do ZN Optimizer')
+        hero = QFrame(); hero.setObjectName('panel'); hl = QHBoxLayout(hero); hl.setContentsMargins(18, 16, 18, 16)
+        badge = QLabel('↻'); badge.setStyleSheet('font-size:38px;color:#D34CDB;font-weight:900'); hl.addWidget(badge)
+        col = QVBoxLayout(); title = QLabel('ZN UPDATE CENTER'); title.setStyleSheet('font-size:18px;font-weight:900;color:#F7EFFF;letter-spacing:1px')
+        subtitle = QLabel('Verifique, baixe e instale novas versões sem reinstalar manualmente o aplicativo.')
+        subtitle.setWordWrap(True); subtitle.setStyleSheet('font-size:11px;color:#B8AEC9')
+        col.addWidget(title); col.addWidget(subtitle); hl.addLayout(col, 1)
+        s.update_version = QLabel('VERSÃO INSTALADA  ' + updater.APP_VERSION); s.update_version.setStyleSheet('font-size:11px;font-weight:800;color:#E9B9FF'); hl.addWidget(s.update_version)
+        v.addWidget(hero)
+
+        config = QFrame(); config.setObjectName('panel'); cv = QVBoxLayout(config); cv.setContentsMargins(16, 14, 16, 14)
+        ch = QLabel('FONTE DAS ATUALIZAÇÕES'); ch.setStyleSheet('font-weight:800;letter-spacing:1px;color:#EAD5F4'); cv.addWidget(ch)
+        help_repo = QLabel('Informe o repositório público do GitHub no formato usuario/nome-do-repositorio. Ele será usado somente para consultar Releases oficiais do ZN.')
+        help_repo.setWordWrap(True); help_repo.setStyleSheet('font-size:10px;color:#A99BB8'); cv.addWidget(help_repo)
+        repo_row = QHBoxLayout(); repo_row.addWidget(QLabel('GitHub:'))
+        s.update_repo = QLineEdit(str(cfg.get('repository', ''))); s.update_repo.setPlaceholderText('ex.: seuusuario/ZN-Optimizer'); repo_row.addWidget(s.update_repo, 1)
+        s.update_save_btn = QPushButton('Salvar configuração'); s.update_save_btn.clicked.connect(s.save_update_settings); repo_row.addWidget(s.update_save_btn)
+        cv.addLayout(repo_row)
+        s.update_auto = QCheckBox('Verificar atualizações automaticamente ao abrir o ZN')
+        s.update_auto.setChecked(bool(cfg.get('auto_check', True))); cv.addWidget(s.update_auto)
+        v.addWidget(config)
+
+        status_panel = QFrame(); status_panel.setObjectName('panel'); sv = QVBoxLayout(status_panel); sv.setContentsMargins(16, 14, 16, 14)
+        s.update_status = QLabel('● Aguardando configuração do repositório')
+        s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#D34CDB'); sv.addWidget(s.update_status)
+        s.update_latest = QLabel('Última versão encontrada: ainda não verificada')
+        s.update_latest.setStyleSheet('font-size:11px;color:#B8AEC9'); sv.addWidget(s.update_latest)
+        s.update_notes = QTextEdit(); s.update_notes.setReadOnly(True); s.update_notes.setMinimumHeight(160)
+        s.update_notes.setPlaceholderText('As notas da versão aparecerão aqui depois da verificação.')
+        sv.addWidget(s.update_notes)
+        actions = QHBoxLayout()
+        s.update_check_btn = QPushButton('VERIFICAR AGORA'); s.update_check_btn.setObjectName('cta'); s.update_check_btn.clicked.connect(lambda: s.check_updates(True)); actions.addWidget(s.update_check_btn)
+        s.update_install_btn = QPushButton('BAIXAR E INSTALAR'); s.update_install_btn.setObjectName('ctaP'); s.update_install_btn.setEnabled(False); s.update_install_btn.clicked.connect(s.download_update); actions.addWidget(s.update_install_btn)
+        sv.addLayout(actions); v.addWidget(status_panel, 1)
+
+        note = QLabel('Como funciona: o atualizador consulta a API pública do GitHub, baixa o Setup.exe de uma Release e confere o SHA-256 antes de executar. Para publicar uma versão, a Release precisa conter o instalador ZN_Optimizer_Setup_versao.exe e o arquivo SHA256SUMS.txt. A instalação é feita pelo Inno Setup e preserva os dados em %APPDATA%\\ZN.')
+        note.setWordWrap(True); note.setStyleSheet('font-size:10px;color:#988BA6;padding:4px'); v.addWidget(note)
+        s.update_info = None
+        return w
+
+    def save_update_settings(s):
+        repo = s.update_repo.text().strip()
+        if repo:
+            try: updater._repo_name(repo)
+            except Exception as exc: return QMessageBox.warning(s, 'GitHub inválido', str(exc))
+        save('updates.json', {'repository': repo, 'auto_check': s.update_auto.isChecked()})
+        s.update_status.setText('● Configuração salva')
+        s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#45D6A0')
+
+    def auto_check_updates(s):
+        cfg = load('updates.json', {'repository': 'ZN-oo/ZN-Optimizer', 'auto_check': True})
+        if cfg.get('auto_check') and cfg.get('repository'):
+            s.check_updates(False)
+
+    def check_updates(s, show_errors=True):
+        repo = s.update_repo.text().strip()
+        if not repo:
+            s.update_status.setText('● Configure seu repositório GitHub primeiro')
+            if show_errors: QMessageBox.information(s, 'Atualizações', 'Informe o repositório público do GitHub no formato usuario/nome-do-repositorio e salve a configuração.')
+            return
+        try: updater._repo_name(repo)
+        except Exception as exc:
+            s.update_status.setText('● Repositório inválido')
+            if show_errors: QMessageBox.warning(s, 'GitHub inválido', str(exc))
+            return
+        s.save_update_settings(); s.update_check_btn.setEnabled(False); s.update_install_btn.setEnabled(False)
+        s.update_status.setText('● Consultando GitHub Releases...')
+        def job():
+            try: return {'ok': True, 'data': updater.check_latest(repo, updater.APP_VERSION)}
+            except Exception as exc: return {'ok': False, 'error': str(exc)}
+        s.run(job, lambda result: s.update_checked(result, show_errors))
+
+    def show_update_not_found(s):
+        """Exibe a arte personalizada quando o repositório ainda não tem Release pública."""
+        dialog = QDialog(s)
+        dialog.setWindowTitle('Atualizações')
+        dialog.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+        dialog.setAttribute(Qt.WA_TranslucentBackground, False)
+        dialog.setFixedSize(599, 172)
+        dialog.setStyleSheet('QDialog{background:#090610;border:1px solid #542078;}')
+
+        art = QLabel(dialog)
+        art.setGeometry(0, 0, 599, 172)
+        pix = QPixmap(resource_path(os.path.join('assets', 'update_not_found.webp')))
+        if not pix.isNull():
+            art.setPixmap(pix.scaled(599, 172, Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
+        else:
+            art.setText('Atualizações\\nNão encontrou uma Release pública nesse repositório!')
+            art.setAlignment(Qt.AlignCenter)
+            art.setStyleSheet('color:#F4F0FA;background:#090610;')
+
+        # Áreas clicáveis alinhadas aos controles que já aparecem na arte.
+        close_btn = QPushButton('', dialog)
+        close_btn.setGeometry(552, 0, 47, 42)
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.setStyleSheet('QPushButton{background:transparent;border:0;padding:0;} QPushButton:hover{background:rgba(190,80,230,35);border-radius:8px;}')
+        close_btn.clicked.connect(dialog.accept)
+
+        ok_btn = QPushButton('', dialog)
+        ok_btn.setGeometry(486, 109, 99, 59)
+        ok_btn.setCursor(Qt.PointingHandCursor)
+        ok_btn.setStyleSheet('QPushButton{background:transparent;border:0;padding:0;} QPushButton:hover{background:rgba(190,80,230,25);border:1px solid rgba(190,80,230,100);border-radius:18px;}')
+        ok_btn.clicked.connect(dialog.accept)
+
+        dialog.exec()
+
+    def update_checked(s, result, show_errors=True):
+        s.update_check_btn.setEnabled(True)
+        if not result or not result.get('ok'):
+            message = (result or {}).get('error', 'Não foi possível verificar atualizações.')
+            s.update_status.setText('● Falha ao verificar atualizações')
+            s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#FF6B83')
+            if show_errors:
+                if 'Não encontrei uma Release pública nesse repositório' in message:
+                    s.show_update_not_found()
+                else:
+                    QMessageBox.warning(s, 'Atualizações', message)
+            return
+        info = result['data']; s.update_info = info
+        s.update_latest.setText('Última versão encontrada: ' + str(info.get('latest_version', '—')))
+        s.update_notes.setPlainText(info.get('notes') or 'Sem notas de versão.')
+        if not info.get('is_update'):
+            s.update_status.setText('● Você já está usando a versão mais recente (' + updater.APP_VERSION + ')')
+            s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#45D6A0')
+        elif info.get('installable'):
+            s.update_status.setText('● Nova versão disponível: ' + str(info.get('latest_version')))
+            s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#D34CDB')
+            s.update_install_btn.setEnabled(True)
+        else:
+            s.update_status.setText('● Nova versão encontrada, mas falta o pacote de segurança')
+            s.update_status.setStyleSheet('font-size:13px;font-weight:800;color:#FFB45C')
+            s.update_notes.append('\n\n' + str(info.get('warning', '')))
+            if show_errors: QMessageBox.information(s, 'Release incompleta', str(info.get('warning', 'A Release não contém os arquivos necessários.')))
+
+    def download_update(s):
+        info = s.update_info or {}
+        if not info.get('installable'): return
+        s.update_install_btn.setEnabled(False); s.update_status.setText('● Baixando e verificando integridade...')
+        target_dir = os.path.join(APP, 'updates')
+        def job():
+            try: return {'ok': True, 'path': updater.download_verified_installer(info, target_dir)}
+            except Exception as exc: return {'ok': False, 'error': str(exc)}
+        s.run(job, s.update_downloaded)
+
+    def update_downloaded(s, result):
+        if not result or not result.get('ok'):
+            s.update_status.setText('● Download/validação não concluído')
+            s.update_install_btn.setEnabled(bool((s.update_info or {}).get('installable')))
+            QMessageBox.warning(s, 'Atualização não instalada', (result or {}).get('error', 'Falha inesperada.'))
+            return
+        path = result['path']
+        answer = QMessageBox.question(s, 'Instalar atualização', 'O instalador foi baixado e a verificação SHA-256 foi aprovada.\n\nO ZN será fechado, atualizado e aberto novamente. Deseja continuar?')
+        if answer != QMessageBox.Yes:
+            s.update_status.setText('● Atualização baixada; instalação aguardando sua autorização')
+            return
+        try:
+            updater.launch_installer_after_exit(path, os.getpid())
+            s.update_status.setText('● Instalador iniciado. O ZN será fechado para atualizar.')
+            QTimer.singleShot(250, QApplication.quit)
+        except Exception as exc:
+            QMessageBox.warning(s, 'Não foi possível iniciar a instalação', str(exc))
+            s.update_install_btn.setEnabled(True)
+
+    # ---- Dashboard
+    def p_dash(s):
+        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}'); scroll.viewport().setAutoFillBackground(False)
+        w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background: transparent;'); v = QVBoxLayout(w); v.setContentsMargins(18, 16, 18, 18); v.setSpacing(13)
+        top = QGridLayout(); top.setSpacing(12)
+        def summary(title, value, sub, icon, accent='#D34CDB'):
+            f = QFrame(); f.setObjectName('panel'); f.setMinimumHeight(116)
+            z = QVBoxLayout(f); z.setContentsMargins(15, 11, 15, 10); z.setSpacing(5)
+            hd = QHBoxLayout(); t = QLabel(title.upper()); t.setStyleSheet('font-size:10px;font-weight:700;letter-spacing:1px;color:#A99BB8'); ic = QLabel(icon); ic.setStyleSheet(f'font-size:18px;color:{accent}')
+            hd.addWidget(t); hd.addStretch(); hd.addWidget(ic); z.addLayout(hd)
+            val = QLabel(value); val.setStyleSheet(f'font-size:26px;font-weight:800;color:{accent}'); z.addWidget(val)
+            detail = QLabel(sub); detail.setStyleSheet('font-size:10px;color:#9C91AA'); z.addWidget(detail)
+            return f, val, detail
+        cards = [summary('RAM livre', '—', 'Memória disponível', '▣'), summary('Uptime', '—', 'Desde a inicialização', '◷', '#B64BD5'), summary('Memória', '—', 'Uso atual da memória', '▤', '#E14A9B'), summary('Armazenamento', '—', 'Unidade do sistema', '▰', '#B026FF')]
+        s.sum_vals = [x[1] for x in cards]; s.sum_subs = [x[2] for x in cards]
+        for i, (f, _, _) in enumerate(cards): top.addWidget(f, 0, i)
+        v.addLayout(top)
+
+        mid = QGridLayout(); mid.setSpacing(12)
+        s.bars = Bars(); s.bars.setMinimumHeight(104); s.cpu_now = QLabel('—'); s.cpu_now.setStyleSheet('font-size:24px;font-weight:800;color:#D34CDB')
+        mid.addWidget(panel('CPU USAGE', s.bars, s.cpu_now), 0, 0, 1, 2)
+        s.sys_details = {}; det = QFrame(); det.setObjectName('panel'); dl = QVBoxLayout(det); dl.setContentsMargins(15, 12, 15, 12); dl.setSpacing(7)
+        dh = QLabel('SYSTEM DETAILS'); dh.setStyleSheet('font-weight:800;font-size:12px;color:#E7D5F0;letter-spacing:1px'); dl.addWidget(dh)
+        for key, label, default in [('os','Operating System','Windows'),('uptime','System Uptime','—'),('power','Power Mode','Equilibrado'),('cpu','Processor','Detectando...'),('gpu','Graphics','Detectando...'),('network','Network','Verificando...')]:
+            row = QHBoxLayout(); a = QLabel(label); a.setStyleSheet('color:#9C91AA;font-size:11px'); b = QLabel(default); b.setStyleSheet('color:#F0EAF5;font-size:11px;font-weight:600'); row.addWidget(a); row.addStretch(); row.addWidget(b); dl.addLayout(row); s.sys_details[key] = b
+        mid.addWidget(det, 0, 2, 1, 2)
+        right = QVBoxLayout(); right.setSpacing(10)
+        upd = QFrame(); upd.setObjectName('panel'); ul = QVBoxLayout(upd); ul.setContentsMargins(13, 11, 13, 11)
+        uh = QLabel('◈  UPDATES'); uh.setStyleSheet('font-size:12px;font-weight:800;color:#EAD5F4'); ul.addWidget(uh)
+        ul.addWidget(QLabel('<span style="color:#9C91AA">Versão</span><br><b>ZN Optimizer {updater.APP_VERSION}</b>'))
+        ul.addWidget(QLabel('<span style="color:#9C91AA">Status</span><br><span style="color:#45D6A0">● Pronto para uso</span>'))
+        ul.addWidget(QLabel('<span style="color:#9C91AA">RECURSOS</span><br>• Game Booster personalizado<br>• Monitoramento em tempo real<br>• Limpeza revisada pelo usuário'))
+        right.addWidget(upd, 3)
+        prot = QFrame(); prot.setObjectName('panel'); pl = QHBoxLayout(prot); pl.setContentsMargins(12, 9, 12, 9)
+        shield = QLabel('◉'); shield.setStyleSheet('font-size:22px;color:#39CFA5'); pl.addWidget(shield)
+        tx = QLabel('<b>System Protection</b><br><span style="color:#9C91AA;font-size:10px">Revise as alterações antes de aplicar</span>'); pl.addWidget(tx, 1)
+        right.addWidget(prot, 1); mid.addLayout(right, 0, 4)
+        for c in range(5): mid.setColumnStretch(c, 1)
+        v.addLayout(mid)
+
+        prof = QFrame(); prof.setObjectName('panel'); pv = QVBoxLayout(prof); pv.setContentsMargins(14, 12, 14, 14); pv.setSpacing(10)
+        ph = QHBoxLayout(); ttl = QLabel('🎮  GAME OPTIMIZATION PROFILES'); ttl.setStyleSheet('font-size:13px;font-weight:800;color:#F1E8F7'); ph.addWidget(ttl); ph.addStretch()
+        more = QLabel('Biblioteca de jogos  →'); more.setStyleSheet('color:#D34CDB;font-size:11px;font-weight:700'); ph.addWidget(more); pv.addLayout(ph)
+        cards_row = QHBoxLayout(); cards_row.setSpacing(12)
+        for name, subtitle, start, end, tag in [('FiveM','Perfil para GTA RP e estabilidade','#5A1648','#26163E','FIVEM OPTIMIZER'),('Free Fire (emulador)','Ajustes recomendados para emuladores','#741B55','#32114F','FREE FIRE'),('Valorant','Configuração competitiva e baixa latência','#4B174C','#17152E','COMPETITIVE')]:
+            f = QFrame(); f.setMinimumHeight(165); f.setStyleSheet(f'QFrame{{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {start},stop:1 {end});border:1px solid #7B3A91;border-radius:12px}}')
+            fv = QVBoxLayout(f); fv.setContentsMargins(15, 12, 15, 12)
+            tagl = QLabel(tag); tagl.setStyleSheet('font-size:9px;font-weight:800;letter-spacing:1px;color:#E9B9FF'); fv.addWidget(tagl)
+            name_l = QLabel('FREE FIRE' if name.startswith('Free') else name.upper()); name_l.setStyleSheet('font-size:22px;font-weight:900;font-style:italic;color:white'); fv.addWidget(name_l)
+            desc = QLabel(subtitle); desc.setStyleSheet('font-size:10px;color:#E4D6EA'); fv.addWidget(desc); fv.addStretch()
+            b = QPushButton('CONFIGURAR  →'); b.setObjectName('ctaP' if name.startswith('Free') else 'ctaR'); b.clicked.connect(lambda _=False, n=name: s.open_game(n, True)); fv.addWidget(b)
+            cards_row.addWidget(f, 1)
+        pv.addLayout(cards_row); v.addWidget(prof); v.addStretch(1)
+        scroll.setWidget(w); return scroll
+
+    def set_hw(s, h):
+        s.hw = h
+        if h and hasattr(s, 'sys_details'):
+            s.sys_details['cpu'].setText(h.get('cpu') or 'Não identificado')
+            s.sys_details['gpu'].setText(', '.join(h.get('gpus') or []) or 'Não detectada')
+
+    def got_tmp(s, items): s.tmp = sum(i[2] for i in items or [])
+    def got_gpu(s, g):
+        s._busy.discard('g'); g = g or {}
+        u, t = g.get('util'), g.get('temp')
+        if hasattr(s, 'sys_details'):
+            if u is not None and t is not None: s.sys_details['gpu'].setText(f'{u:.0f}% · {t:.0f}°C (NVIDIA)')
+            elif u is not None: s.sys_details['gpu'].setText(f'{u:.0f}% (NVIDIA)')
+            else: s.sys_details['gpu'].setText('Sensor não disponível')
+
+    def got_ping(s, r):
+        s._busy.discard('p'); s.ping = r
+        if hasattr(s, 'sys_details'):
+            if r is False: s.sys_details['network'].setText('Verificando...')
+            elif r is None: s.sys_details['network'].setText('Sem conexão')
+            else: s.sys_details['network'].setText(f'Conectado · {r:.0f} ms')
+
+    def health(s, du):
+        sc, why = 100, []
+        def pen(n, t):
+            nonlocal sc; sc -= n; why.append(f'-{n}: {t}')
+        ram = psutil.virtual_memory().percent; cpu = sum(s.cpuh) / len(s.cpuh) if s.cpuh else 0
+        if ram > 90: pen(20, f'RAM em {ram:.0f}%')
+        elif ram > 80: pen(10, f'RAM em {ram:.0f}%')
+        if du and du.percent > 90: pen(20, f'disco do sistema em {du.percent:.0f}%')
+        elif du and du.percent > 80: pen(10, f'disco do sistema em {du.percent:.0f}%')
+        if cpu > 90: pen(15, f'CPU média em {cpu:.0f}%')
+        elif cpu > 75: pen(8, f'CPU média em {cpu:.0f}%')
+        if s.tmp and s.tmp > 5 * 2**30: pen(10, f'{fmt(s.tmp)} em arquivos temporários')
+        elif s.tmp and s.tmp > 2**30: pen(4, f'{fmt(s.tmp)} em arquivos temporários')
+        if s.hw and s.hw['disks'] and not any(d['type'] == 'SSD' for d in s.hw['disks']): pen(5, 'nenhum SSD detectado')
+        return max(sc, 0), why
+    def upd_dash(s, du):
+        if du and hasattr(s, 'sum_vals'):
+            vm = psutil.virtual_memory(); free_pct = vm.available / max(vm.total, 1) * 100
+            up = max(0, int(time.time() - psutil.boot_time())); days, rem = divmod(up, 86400); hours = rem // 3600
+            s.sum_vals[0].setText(f'{free_pct:.0f}%'); s.sum_subs[0].setText(f'{fmt(vm.available)} disponíveis de {fmt(vm.total)}')
+            s.sum_vals[1].setText(f'{days}d {hours}h' if days else f'{hours}h {rem // 60 % 60}m'); s.sum_subs[1].setText('Tempo desde a inicialização')
+            s.sum_vals[2].setText(f'{vm.percent:.0f}%'); s.sum_subs[2].setText(f'{vm.used / 2**30:.1f} / {vm.total / 2**30:.1f} GB em uso')
+            s.sum_vals[3].setText(f'{du.percent:.0f}%'); s.sum_subs[3].setText(f'{du.free / 2**30:.0f} GB livres de {du.total / 2**30:.0f} GB')
+            if hasattr(s, 'cpu_now'):
+                recent = sum(s.cpuh) / len(s.cpuh) if s.cpuh else 0
+                s.cpu_now.setText(f'{recent:.0f}% CURRENT CPU LOAD')
+            if hasattr(s, 'sys_details'):
+                s.sys_details['os'].setText(platform.system() + ' ' + platform.release())
+                s.sys_details['uptime'].setText(f'{days}d {hours}h')
+                s.sys_details['cpu'].setText(s.hw['cpu'] if s.hw else platform.processor() or 'Não identificado')
+
+    def open_game(s, name, gen=False):
+        s.go(2); s.q.clear(); s.search('')
+        for i, g in enumerate(s.shown):
+            if g['name'] == name: s.gl.setCurrentRow(i); break
+        if gen: s.gen()
+
+    def smart(s): s.run(cleaner.scan, s.after_smart)
+    def show_scan_complete(s, summary):
+        # Janela própria do ZN Optimizer para substituir a MessageBox padrão do Windows.
+        dlg = QDialog(s); dlg.setWindowTitle('ZN Optimizer · Análise concluída')
+        dlg.setModal(True); dlg.setFixedSize(500, 475)
+        dlg.setStyleSheet('''
+            QDialog { background:#100D1C; border:1px solid #8735A8; border-radius:18px; }
+            QLabel { background:transparent; color:#F5F0FA; }
+            QLabel#eyebrow { color:#D45BEA; font-size:10px; font-weight:800; letter-spacing:2px; }
+            QLabel#headline { color:#FFFFFF; font-size:24px; font-weight:900; }
+            QLabel#body { color:#D2C9DE; font-size:13px; }
+            QLabel#notice { color:#BEB2CB; font-size:11px; }
+            QPushButton { color:white; font-weight:800; border:0; border-radius:10px; padding:11px 32px;
+                background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #E51D55,stop:1 #9226D5); }
+            QPushButton:hover { border:1px solid #F5B6FF; }
+        ''')
+        outer = QVBoxLayout(dlg); outer.setContentsMargins(28, 22, 28, 22); outer.setSpacing(8)
+        art = QLabel(); art.setAlignment(Qt.AlignCenter); art.setFixedHeight(166)
+        art_path = resource_path(os.path.join('assets', 'analysis_complete.png'))
+        pm = QPixmap(art_path)
+        if not pm.isNull(): art.setPixmap(pm.scaled(166, 166, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        else: art.setText('✓')
+        outer.addWidget(art)
+        eyebrow = QLabel('ZN OPTIMIZER  /  VERIFICAÇÃO DO SISTEMA'); eyebrow.setObjectName('eyebrow'); eyebrow.setAlignment(Qt.AlignCenter)
+        outer.addWidget(eyebrow)
+        headline = QLabel('Análise concluída!'); headline.setObjectName('headline'); headline.setAlignment(Qt.AlignCenter)
+        outer.addWidget(headline)
+        body = QLabel(summary); body.setObjectName('body'); body.setAlignment(Qt.AlignCenter); body.setWordWrap(True)
+        body.setMinimumHeight(70); outer.addWidget(body)
+        notice = QLabel('Nada foi alterado nesta etapa. Revise os itens encontrados na aba Limpeza antes de decidir o que remover.')
+        notice.setObjectName('notice'); notice.setAlignment(Qt.AlignCenter); notice.setWordWrap(True); outer.addWidget(notice)
+        outer.addSpacing(8)
+        btn = QPushButton('ENTENDI'); btn.setCursor(Qt.PointingHandCursor); btn.clicked.connect(dlg.accept)
+        outer.addWidget(btn, alignment=Qt.AlignCenter)
+        dlg.exec()
+
+    def after_smart(s, items):
+        s.fill(items); m = psutil.virtual_memory(); tot = sum(i[2] for i in s.items)
+        msg = [f'Arquivos temporários/cache: {fmt(tot)} liberáveis.', f'RAM livre: {fmt(m.available)} de {fmt(m.total)}.']
+        if s.hw and not any(d['type'] == 'SSD' for d in s.hw['disks']): msg.append('Nenhum SSD detectado: um SSD é a melhoria de maior impacto.')
+        s.show_scan_complete('\n'.join(msg)); s.go(1)
+
+    # ---- Limpeza
+    def p_clean(s):
+        w, v = page('Limpeza'); r = QHBoxLayout()
+        a = QPushButton('Analisar'); a.clicked.connect(s.scan); c = QPushButton('Limpar selecionados'); c.setObjectName('cta'); c.clicked.connect(s.clean)
+        r.addWidget(a); r.addWidget(c); v.addLayout(r); s.cl = QLabel('Clique em Analisar. Você revisa tudo antes de apagar.'); v.addWidget(s.cl)
+        s.tbl = QTableWidget(0, 4); s.tbl.setHorizontalHeaderLabels(['', 'Categoria', 'Local', 'Tamanho']); s.tbl.verticalHeader().setVisible(False)
+        s.tbl.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch); s.tbl.setColumnWidth(0, 30); s.tbl.setColumnWidth(1, 140)
+        v.addWidget(s.tbl); return w
+    def scan(s): s.cl.setText('Analisando...'); s.run(cleaner.scan, s.fill)
+    def fill(s, items):
+        s.items = sorted(items or [], key=lambda x: -x[2]); s.tmp = sum(i[2] for i in s.items); T = s.tbl; T.setRowCount(len(s.items))
+        for r, (c, p, z) in enumerate(s.items):
+            k = QTableWidgetItem(); k.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled); k.setCheckState(Qt.Checked); T.setItem(r, 0, k)
+            for j, t in enumerate((c, p, fmt(z)), 1): T.setItem(r, j, QTableWidgetItem(t))
+        s.cl.setText(f'{len(s.items)} itens · {fmt(sum(i[2] for i in s.items))} podem ser liberados')
+    def clean(s):
+        sel = [s.items[r][1] for r in range(s.tbl.rowCount()) if s.tbl.item(r, 0).checkState() == Qt.Checked]
+        if sel and QMessageBox.question(s, 'Confirmar', f'Excluir {len(sel)} itens? São arquivos temporários/cache e não podem ser recuperados.') == QMessageBox.Yes:
+            s.run(lambda: cleaner.delete(sel), s.cleaned)
+    def cleaned(s, r):
+        f, n = r or (0, 0); st = load('state.json', {}); st['last'] = time.strftime('%d/%m/%Y %H:%M') + f' — limpeza: {fmt(f)} liberados'
+        save('state.json', st); QMessageBox.information(s, 'Limpeza', f'{fmt(f)} liberados. {n} item(ns) em uso foram ignorados.'); s.scan()
+
+    # ---- Game Booster
+    def p_game(s):
+        w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background: transparent;'); h = QHBoxLayout(w); h.setContentsMargins(28, 24, 28, 24)
+        l = QVBoxLayout(); t = QLabel('PESQUISE SEU JOGO'); t.setObjectName('h1'); l.addWidget(t)
+        s.q = QLineEdit(); s.q.setPlaceholderText('FiveM, Free Fire, Valorant...'); s.q.textChanged.connect(s.search)
+        s.gl = QListWidget(); s.gl.currentRowChanged.connect(s.pick); ad = QPushButton('+ Adicionar jogo (.exe)'); ad.clicked.connect(s.add_game)
+        for x in (s.q, s.gl, ad): l.addWidget(x)
+        r = QVBoxLayout(); s.mode = QComboBox(); s.mode.addItems(['Modo Seguro', 'Modo Equilibrado', 'Modo Desempenho Máximo']); s.mode.setCurrentIndex(1)
+        gen = QPushButton('Gerar perfil para o meu PC'); gen.setObjectName('cta'); gen.clicked.connect(s.gen)
+        s.out = QTextEdit(); s.out.setReadOnly(True); s.al = QListWidget(); s.al.setMaximumHeight(170); s.al.setWordWrap(True); s.al.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        ap = QPushButton('Aplicar selecionados'); ap.clicked.connect(s.apply); un = QPushButton('Desfazer alterações'); un.clicked.connect(lambda: QMessageBox.information(s, 'Restaurar', optimizer.restore()))
+        s.auto = QCheckBox('Modo Jogo automático: aplica energia + prioridade ao abrir o jogo e restaura ao fechar'); s.auto.toggled.connect(s.set_auto)
+        for x in (s.mode, gen, s.out, QLabel('O que será alterado (marque o que autoriza):'), s.al, ap, un, s.auto): r.addWidget(x)
+        h.addLayout(l, 2); h.addLayout(r, 3); s.search(''); return w
+    def search(s, t):
+        t = t.lower().strip(); s.shown = [g for g in s.lib if not t or t in g['name'].lower() or any(t in a for a in g.get('aliases', []))]
+        s.gl.clear(); names = optimizer.running_names(); s.gl.addItems([g['name'] + ('   ● em execução' if optimizer.is_running(g, names) else '') for g in s.shown])
+    def cur(s): r = s.gl.currentRow(); return s.shown[r] if 0 <= r < len(s.shown) else None
+    def pick(s, _):
+        g = s.cur()
+        if g: s.auto.blockSignals(True); s.auto.setChecked(g['name'] in load('state.json', {}).get('auto', {})); s.auto.blockSignals(False)
+    def add_game(s):
+        f, _ = QFileDialog.getOpenFileName(s, 'Escolha o executável do jogo', '', 'Executável (*.exe)')
+        if f:
+            n = os.path.splitext(os.path.basename(f))[0]; cf = os.path.join(APP, 'games', 'custom.json'); import json
+            try: d = json.load(open(cf, encoding='utf-8'))
+            except Exception: d = []
+            exe = os.path.basename(f)
+            if not any(exe.lower() in [x.lower() for x in e.get('exe', [])] for e in d): d.append({'name': n, 'aliases': [], 'exe': [exe]})
+            json.dump(d, open(cf, 'w', encoding='utf-8'), ensure_ascii=False)
+            s.lib = optimizer.library(); s.search(s.q.text())
+    def gen(s):
+        g = s.cur()
+        if not g: return QMessageBox.information(s, 'Jogo', 'Selecione um jogo na lista.')
+        if not s.hw: return QMessageBox.information(s, 'Hardware', 'Ainda detectando o hardware. Tente em instantes.')
+        pl = optimizer.plan(s.hw, g, MODES[s.mode.currentIndex()])
+        h = f"<h3>{g['name']} — PC {TIER[s.hw['tier']]} · qualidade-alvo: {pl['level']}</h3>"
+        h += '<p>Perfil específico do jogo.</p>' if g.get('settings') else '<p>Sem perfil específico: usando perfil genérico conservador.</p>'
+        h += '<b>Gargalos / observações</b><ul>' + ''.join(f'<li>{html.escape(x)}</li>' for x in pl['bottlenecks']) + '</ul>'
+        h += '<b>Ajustes recomendados (configure dentro do jogo/emulador)</b><ul>' + ''.join(f'<li>{html.escape(str(k))}: {html.escape(str(v))}</li>' for k, v in pl['settings'].items()) + '</ul>'
+        h += '<p style="color:#A0A0AD">Baseado em regras e no seu hardware. Não é garantia de aumento de FPS.</p>'
+        s.out.setHtml(h); s.al.clear()
+        for i in pl['actions']:
+            a = optimizer.ACTIONS[i]; it = QListWidgetItem(f"{a['title']} — {a['why']} Efeito: {a['risk']}")
+            it.setData(Qt.UserRole, i); it.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled); it.setCheckState(Qt.Checked); s.al.addItem(it)
+    def apply(s):
+        g = s.cur(); ids = [s.al.item(i).data(Qt.UserRole) for i in range(s.al.count()) if s.al.item(i).checkState() == Qt.Checked]
+        if g and ids and QMessageBox.question(s, 'Confirmar', 'Aplicar as alterações marcadas? As configurações anteriores serão salvas para desfazer.') == QMessageBox.Yes:
+            QMessageBox.information(s, 'Aplicado', '\n'.join(optimizer.apply(g, ids)))
+    def set_auto(s, on):
+        g = s.cur(); st = load('state.json', {}); a = st.setdefault('auto', {})
+        if not g:
+            s.auto.blockSignals(True); s.auto.setChecked(False); s.auto.blockSignals(False); return QMessageBox.information(s, 'Jogo', 'Selecione um jogo na lista primeiro.')
+        if on: a[g['name']] = MODES[s.mode.currentIndex()]
+        else: a.pop(g['name'], None)
+        save('state.json', st)
+    def watch(s):
+        auto = load('state.json', {}).get('auto', {})
+        if not auto or not s.hw: return
+        names = optimizer.running_names(); live = next((g for g in s.lib if g['name'] in auto and optimizer.is_running(g, names)), None)
+        if live and not s.active:
+            acts = [a for a in optimizer.plan(s.hw, live, auto[live['name']])['actions'] if a != 'cache']  # respeita o modo; nunca apaga cache sozinho
+            if acts: optimizer.apply(live, acts); s.active = True
+        elif live: optimizer.boost_new(live)
+        elif s.active: optimizer.restore(); s.active = False
+
+    # ---- Processos
+    def p_proc(s):
+        w, v = page('Processos'); s.pt = QTableWidget(0, 4); s.pt.setHorizontalHeaderLabels(['Processo', 'PID', 'CPU %', 'RAM']); s.pt.verticalHeader().setVisible(False)
+        s.pt.setSelectionBehavior(QTableWidget.SelectRows); s.pt.setEditTriggers(QTableWidget.NoEditTriggers)
+        s.pt.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch); v.addWidget(s.pt)
+        k = QPushButton('Finalizar selecionado'); k.clicked.connect(s.kill); v.addWidget(k); return w
+    def refresh_proc(s):
+        rows = [(i['name'] or '?', i['pid'], i['cpu_percent'] or 0, i['memory_info'].rss) for i in
+                (p.info for p in psutil.process_iter(['name', 'pid', 'cpu_percent', 'memory_info'])) if i['memory_info']]
+        rows = sorted(rows, key=lambda r: -r[3])[:40]; s.pt.setRowCount(len(rows))
+        for r, (n, pid, c, m) in enumerate(rows):
+            for j, t in enumerate((n, str(pid), f'{c:.0f}', fmt(m))): s.pt.setItem(r, j, QTableWidgetItem(t))
+    def kill(s):
+        r = s.pt.currentRow()
+        if r < 0: return
+        n, pid = s.pt.item(r, 0).text(), int(s.pt.item(r, 1).text())
+        if n.lower() in PROTECT or pid == os.getpid(): return QMessageBox.warning(s, 'Protegido', f'{n} é essencial e não pode ser finalizado aqui.')
+        if QMessageBox.question(s, 'Confirmar', f'Finalizar {n} (PID {pid})? Dados não salvos serão perdidos.') == QMessageBox.Yes:
+            try: psutil.Process(pid).terminate()
+            except Exception as e: QMessageBox.warning(s, 'Erro', str(e))
+            s.refresh_proc()
+
+    # ---- Papel de parede
+    def p_wall(s):
+        w, v = page('Papel de parede'); s.wp = None
+        v.addWidget(QLabel('<b>FUNDO DO APLICATIVO</b> — a imagem aparece atrás dos painéis do ZN Optimizer. A configuração fica salva ao fechar e abrir novamente.'))
+        ab = QPushButton('Escolher imagem para o fundo do ZN...'); ab.setObjectName('cta'); ab.clicked.connect(s.bg_pick); v.addWidget(ab)
+        s.dim = QSlider(Qt.Horizontal); s.dim.setRange(0, 90); s.dim.setValue(load('state.json', {}).get('bg_dim', 35)); s.dim.valueChanged.connect(s.bg_dim)
+        v.addWidget(QLabel('Escurecimento da imagem (menos = imagem mais visível):')); v.addWidget(s.dim)
+        rb = QPushButton('Remover fundo do ZN'); rb.clicked.connect(s.bg_remove); v.addWidget(rb); v.addSpacing(16)
+        v.addWidget(QLabel('<b>PAPEL DE PAREDE DO WINDOWS</b> — altera o fundo da área de trabalho, fora da janela do ZN.'))
+        s.wpv = QLabel('Papel de parede atual'); s.wpv.setObjectName('card'); s.wpv.setAlignment(Qt.AlignCenter); s.wpv.setMinimumHeight(190)
+        cur = wallpaper.current()
+        if cur and os.path.isfile(cur):
+            pm = QPixmap(cur)
+            if not pm.isNull(): s.wpv.setPixmap(pm.scaled(340, 180, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        v.addWidget(s.wpv)
+        pk = QPushButton('Escolher imagem...'); pk.clicked.connect(s.wall_pick)
+        s.wst = QComboBox(); s.wst.addItems(list(wallpaper.STYLES))
+        r = QHBoxLayout(); r.addWidget(pk); r.addWidget(QLabel('Ajuste:')); r.addWidget(s.wst); v.addLayout(r)
+        ap = QPushButton('Aplicar como papel de parede do Windows'); ap.clicked.connect(s.wall_apply); v.addWidget(ap)
+        rs = QPushButton('Restaurar o papel de parede original do Windows'); rs.clicked.connect(s.wall_restore); v.addWidget(rs)
+        v.addStretch(); return w
+    def wall_pick(s):
+        f, _ = QFileDialog.getOpenFileName(s, 'Escolha uma imagem', '', 'Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.gif)')
+        if not f: return
+        pm = QPixmap(f)
+        if pm.isNull(): return QMessageBox.warning(s, 'Imagem', 'Não foi possível abrir essa imagem.')
+        s.wp = f; s.wpv.setPixmap(pm.scaled(340, 180, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+    def wall_apply(s):
+        if not s.wp: return QMessageBox.information(s, 'Papel de parede', 'Escolha uma imagem primeiro.')
+        try:
+            wallpaper.apply(s.wp, s.wst.currentText()); st = load('state.json', {})
+            st['last'] = time.strftime('%d/%m/%Y %H:%M') + ' — papel de parede trocado'; save('state.json', st)
+            QMessageBox.information(s, 'Papel de parede', 'Aplicado! O seu papel de parede original foi guardado para restaurar.')
+        except Exception as e: QMessageBox.warning(s, 'Erro', str(e))
+    def wall_restore(s):
+        try: QMessageBox.information(s, 'Papel de parede', wallpaper.restore())
+        except Exception as e: QMessageBox.warning(s, 'Erro', str(e))
+    def bg_pick(s):
+        f, _ = QFileDialog.getOpenFileName(s, 'Escolha a imagem de fundo do ZN', '', 'Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.gif)')
+        if not f: return
+        try:
+            d = os.path.join(APP, 'wallpapers'); os.makedirs(d, exist_ok=True)
+            dest = os.path.join(d, 'appbg.jpg'); temp = dest + '.tmp.jpg'; img = QImage(f)
+            if img.isNull() or not img.save(temp, 'JPG', 92): raise ValueError('Não foi possível abrir ou salvar essa imagem.')
+            os.replace(temp, dest)
+            st = load('state.json', {}); st['app_bg'] = dest; st['bg_dim'] = s.dim.value(); save('state.json', st)
+            s.root.set_bg(dest, s.dim.value())
+            if s.root.pm is None: raise ValueError('A imagem foi salva, mas o aplicativo não conseguiu carregá-la como fundo.')
+            QMessageBox.information(s, 'Fundo do aplicativo', 'Papel de parede aplicado ao ZN Optimizer e salvo para as próximas inicializações.')
+        except Exception as e: QMessageBox.warning(s, 'Erro', str(e))
+    def bg_dim(s, v):
+        s.root.dim = int(v); s.root.update(); st = load('state.json', {}); st['bg_dim'] = int(v); save('state.json', st)
+    def bg_remove(s):
+        st = load('state.json', {}); st.pop('app_bg', None); st['bg_dim'] = 0; save('state.json', st); s.root.set_bg(None, 0)
+        QMessageBox.information(s, 'Fundo do aplicativo', 'Imagem de fundo removida. O ZN voltou ao fundo padrão.')
+
+    def closeEvent(s, e):
+        s.t.stop()
+        for w in s._ws: w.wait(2500)  # espera tarefas em andamento terminarem
+        e.accept()
+
+    def tick(s):
+        s.n += 1; cpu = psutil.cpu_percent(); vm = psutil.virtual_memory(); s.cpuh.append(cpu); fg = cpu_ghz(); du = None
+        if hasattr(s, 'top_cpu'): s.top_cpu.setText(f'{cpu:.0f}%')
+        if hasattr(s, 'top_ram'): s.top_ram.setText(f'{vm.percent:.0f}%')
+        if hasattr(s, 'top_uptime'):
+            up = max(0, int(time.time() - psutil.boot_time())); days, rem = divmod(up, 86400); s.top_uptime.setText(f'{days}d {rem // 3600}h')
+        try:
+            du = psutil.disk_usage(SYSDRIVE); io = psutil.disk_io_counters(); now = time.time(); rate = 0
+            if io:
+                tot = io.read_bytes + io.write_bytes
+                if s._io: rate = (tot - s._io[1]) / max(now - s._io[0], .1) / 1e6
+                s._io = (now, tot)
+        except Exception: pass
+        s.bars.push(cpu)
+        if s.n % 5 == 1 and 'g' not in s._busy: s._busy.add('g'); s.run(hardware.gpu_stats, s.got_gpu)
+        if s.n % 10 == 1 and 'p' not in s._busy: s._busy.add('p'); s.run(hardware.latency, s.got_ping)
+        if s.n % 5 == 1: s.upd_dash(du)
+        if s.n % 3 == 0:
+            s.watch()
+            if s.pages.currentIndex() == 3: s.refresh_proc()
+
+if __name__ == '__main__':
+    a = QApplication(sys.argv); a.setStyleSheet(QSS); w = App(); w.show(); sys.exit(a.exec())

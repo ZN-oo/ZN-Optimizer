@@ -1,0 +1,14 @@
+ZN OPTIMIZER - INSTALADOR WINDOWS 1.1.1
+
+Para gerar o Setup.exe:
+1. Use Windows 10/11 64 bits.
+2. Instale Python 3.10 ou superior (com o Python Launcher `py`).
+3. Instale Inno Setup 6: https://jrsoftware.org/isdl.php
+4. Execute build_installer.bat.
+
+O instalador será criado em dist\installer\ZN_Optimizer_Setup_1.1.1.exe.
+O processo também gera SHA256SUMS.txt para a primeira GitHub Release.
+
+O Setup instala em Arquivos de Programas, cria atalhos no Menu Iniciar, oferece atalho na área de trabalho e opção de inicializar com o Windows. A desinstalação fica disponível em Configurações > Aplicativos.
+
+As preferências em %APPDATA%\ZN são preservadas ao atualizar ou desinstalar. A versão 1.1.1 adiciona a aba Atualizações ao menu lateral e já vem configurada para `ZN-oo/ZN-Optimizer`. Como a versão antiga não continha essa aba, instale o Setup 1.1.1 manualmente uma vez. Depois que a primeira Release for publicada, versões futuras poderão ser obtidas pela própria página Atualizações.

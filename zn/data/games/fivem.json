@@ -1,0 +1,7 @@
+[{"name":"FiveM","aliases":["gta rp","cfx","gta v fivem"],"exe":["FiveM.exe","FiveM_GTAProcess.exe","FiveM_ChromeBrowser.exe"],
+"ram_gb":16,"vram_gb":4,"cores":6,
+"cache_dirs":["%LOCALAPPDATA%\\FiveM\\FiveM.app\\data\\cache","%LOCALAPPDATA%\\FiveM\\FiveM.app\\data\\server-cache","%LOCALAPPDATA%\\FiveM\\FiveM.app\\data\\server-cache-priv"],
+"settings":{
+"low":{"Resolução":"1280x720 a 1600x900","Qualidade de textura":"Normal","Sombras":"Normal","Densidade da população":"20–40%","Variedade da população":"20–40%","Escala de distância":"30–50%","MSAA":"Desligado","V-Sync":"Desligado","Limite de FPS":"60"},
+"mid":{"Resolução":"1920x1080","Qualidade de textura":"Alta","Sombras":"Alta","Densidade da população":"50–70%","Variedade da população":"50–70%","Escala de distância":"50–70%","MSAA":"Desligado","V-Sync":"Desligado","Limite de FPS":"60 a 90"},
+"high":{"Resolução":"1920x1080 a 2560x1440","Qualidade de textura":"Muito alta","Sombras":"Muito alta","Densidade da população":"80–100%","Variedade da população":"80–100%","Escala de distância":"80–100%","MSAA":"2x","V-Sync":"Desligado","Limite de FPS":"taxa do monitor"}}}]
