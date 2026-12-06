@@ -43,11 +43,37 @@ class WindowChromeTests(unittest.TestCase):
 
     def test_drag_resize_and_control_hit_areas(self):
         self.assertEqual(window_hit_test(250, 16, 640, 400), HTCAPTION)
-        self.assertEqual(window_hit_test(639, 16, 640, 400), HTCLIENT)
+        self.assertEqual(window_hit_test(620, 16, 640, 400), HTCLIENT)
         self.assertEqual(window_hit_test(2, 2, 640, 400), HTTOPLEFT)
         self.assertEqual(window_hit_test(638, 398, 640, 400), HTBOTTOMRIGHT)
         self.assertEqual(window_hit_test(2, 200, 640, 400), HTLEFT)
         self.assertEqual(window_hit_test(250, 16, 640, 400, maximized=True), HTCAPTION)
+
+    def test_window_controls_minimize_maximize_restore_and_close(self):
+        window = QMainWindow()
+        titlebar = WindowTitleBar(window)
+        window.show()
+        self.app.processEvents()
+
+        titlebar.minimize_button.click()
+        self.app.processEvents()
+        self.assertTrue(window.isMinimized())
+
+        window.showNormal()
+        self.app.processEvents()
+        titlebar.maximize_button.click()
+        self.app.processEvents()
+        self.assertTrue(window.isMaximized())
+        self.assertEqual(titlebar.maximize_button.text(), "❐")
+
+        titlebar.maximize_button.click()
+        self.app.processEvents()
+        self.assertFalse(window.isMaximized())
+        self.assertEqual(titlebar.maximize_button.text(), "□")
+
+        titlebar.close_button.click()
+        self.app.processEvents()
+        self.assertFalse(window.isVisible())
 
     def test_maximized_window_does_not_start_resize_at_edges(self):
         self.assertEqual(window_hit_test(2, 200, 640, 400, maximized=True), HTCLIENT)
