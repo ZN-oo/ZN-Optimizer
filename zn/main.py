@@ -1,9 +1,9 @@
 import sys, os, time, html, platform, psutil
 from collections import deque
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
-from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF, QPoint
-from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon, QPalette
-from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance
+from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF, QPoint, QUrl
+from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon, QPalette, QDesktopServices
+from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance, pc_market
 from core.common import load, save, log, fmt, APP
 
 TIER = {'low': 'Entrada', 'mid': 'Intermediário', 'high': 'Avançado'}
@@ -469,7 +469,7 @@ class App(QMainWindow):
         s.pages.setAttribute(Qt.WA_TranslucentBackground, True)
         s.pages.setStyleSheet('background:transparent;')
         s.nav = QButtonGroup(s)
-        for page_builder in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates, s.p_perf):
+        for page_builder in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates, s.p_perf, s.p_market):
             s.pages.addWidget(page_builder())
 
         def section(text):
@@ -506,6 +506,9 @@ class App(QMainWindow):
         section('Suporte')
         add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
         add('↻', 'Atualizações', lambda: s.go(6), 6)
+
+        section('Inteligência e compras')
+        add('◈', 'ZN PC Market AI', lambda: s.go(8), 8)
 
         nav_layout.addStretch()
         s.nav.button(0).setChecked(True)
@@ -816,6 +819,281 @@ class App(QMainWindow):
         if test and 'Aviso de conexão' not in result.get('mode', ''):
             s.help_chat.append('<p style="color:#45D6A0"><b>Teste concluído:</b> o Ollama respondeu.</p>')
         s.help_chat.verticalScrollBar().setValue(s.help_chat.verticalScrollBar().maximum())
+
+    # ---- ZN PC Market AI
+    def p_market(s):
+        w, v = page('ZN PC Market AI')
+        intro = QFrame(); intro.setObjectName('panel')
+        il = QHBoxLayout(intro); il.setContentsMargins(15, 11, 15, 11)
+        icon = QLabel('◈'); icon.setStyleSheet('font-size:34px;font-weight:900;color:#D34CDB;background:transparent;'); il.addWidget(icon)
+        col = QVBoxLayout()
+        title = QLabel('ZN PC MARKET AI'); title.setStyleSheet('font-size:18px;font-weight:900;color:#F7EFFF;background:transparent;')
+        desc = QLabel('Assistente de PC, hardware, upgrades, compatibilidade, custos e ofertas.')
+        desc.setWordWrap(True); desc.setStyleSheet('font-size:11px;color:#B8AEC9;background:transparent;')
+        col.addWidget(title); col.addWidget(desc); il.addLayout(col, 1)
+        s.market_status = QLabel('● Pronto'); s.market_status.setStyleSheet('font-size:10px;font-weight:800;color:#45D6A0;background:transparent;')
+        il.addWidget(s.market_status); v.addWidget(intro)
+
+        s.market_key_path = os.path.join(APP, 'serpapi.key.dpapi')
+        key_panel = QFrame(); key_panel.setObjectName('panel')
+        kl = QVBoxLayout(key_panel); kl.setContentsMargins(12, 9, 12, 9)
+        key_title = QLabel('FONTE DE PREÇOS ONLINE · GOOGLE SHOPPING BRASIL')
+        key_title.setStyleSheet('font-size:10px;font-weight:900;letter-spacing:1px;color:#E6C6F0;background:transparent;')
+        kl.addWidget(key_title)
+        kr = QHBoxLayout()
+        s.market_key_input = QLineEdit(); s.market_key_input.setEchoMode(QLineEdit.Password)
+        s.market_key_input.setPlaceholderText('Chave SerpApi (não será exibida depois de salva)')
+        kr.addWidget(s.market_key_input, 1)
+        save_key = QPushButton('Salvar chave'); save_key.setObjectName('ctaP'); save_key.clicked.connect(s.save_market_key); kr.addWidget(save_key)
+        clear_key = QPushButton('Remover chave'); clear_key.clicked.connect(s.clear_market_key); kr.addWidget(clear_key)
+        provider = QPushButton('Sobre o serviço'); provider.clicked.connect(s.open_market_provider); kr.addWidget(provider)
+        kl.addLayout(kr)
+        s.market_key_status = QLabel(''); s.market_key_status.setStyleSheet('font-size:10px;color:#AFA0B8;background:transparent;')
+        kl.addWidget(s.market_key_status)
+        key_note = QLabel('A chave fica protegida pelo Windows (DPAPI) neste usuário. A SerpApi informa 250 pesquisas grátis por mês; planos pagos são opcionais. Não insira dados de pagamento no ZN e peça autorização de um responsável antes de criar conta ou contratar serviço.')
+        key_note.setWordWrap(True); key_note.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
+        kl.addWidget(key_note); v.addWidget(key_panel)
+
+        prices = QFrame(); prices.setObjectName('panel')
+        pv = QVBoxLayout(prices); pv.setContentsMargins(12, 10, 12, 10)
+        price_title = QLabel('COMPARAR PREÇOS DE PEÇAS')
+        price_title.setStyleSheet('font-size:11px;font-weight:900;letter-spacing:1px;color:#F0D9F5;background:transparent;')
+        pv.addWidget(price_title)
+        search_row = QHBoxLayout()
+        s.market_price_query = QLineEdit()
+        s.market_price_query.setPlaceholderText('Ex.: RTX 4060 8GB MSI Ventus 2X, Ryzen 5 5600, Kingston Fury DDR4...')
+        s.market_price_query.setMinimumHeight(40); s.market_price_query.returnPressed.connect(s.search_market_prices)
+        search_row.addWidget(s.market_price_query, 1)
+        s.market_search_btn = QPushButton('⌕  Comparar preços'); s.market_search_btn.setObjectName('cta')
+        s.market_search_btn.setMinimumHeight(40); s.market_search_btn.clicked.connect(s.search_market_prices)
+        search_row.addWidget(s.market_search_btn); pv.addLayout(search_row)
+        s.market_price_status = QLabel('Informe o modelo exato para comparar as ofertas encontradas.')
+        s.market_price_status.setStyleSheet('font-size:10px;color:#B6A6C0;background:transparent;'); pv.addWidget(s.market_price_status)
+        extremes = QHBoxLayout()
+        s.market_cheapest = QLabel('MENOR PREÇO ENCONTRADO\n—')
+        s.market_cheapest.setWordWrap(True)
+        s.market_cheapest.setStyleSheet('font-size:11px;font-weight:800;color:#45D6A0;background:#0D1712;border:1px solid #1C6B45;border-radius:10px;padding:10px;')
+        s.market_highest = QLabel('MAIOR PREÇO ENCONTRADO\n—')
+        s.market_highest.setWordWrap(True)
+        s.market_highest.setStyleSheet('font-size:11px;font-weight:800;color:#F3A4B7;background:#1A0D14;border:1px solid #7A2D4C;border-radius:10px;padding:10px;')
+        extremes.addWidget(s.market_cheapest, 1); extremes.addWidget(s.market_highest, 1); pv.addLayout(extremes)
+        s.market_table = QTableWidget(0, 5)
+        s.market_table.setHorizontalHeaderLabels(['Produto / modelo', 'Loja', 'Preço', 'Entrega / frete', 'Nota'])
+        s.market_table.verticalHeader().setVisible(False)
+        s.market_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        s.market_table.setSelectionBehavior(QTableWidget.SelectRows)
+        s.market_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        s.market_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        s.market_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        s.market_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
+        s.market_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        s.market_table.setMinimumHeight(170); s.market_table.cellDoubleClicked.connect(s.open_market_result)
+        pv.addWidget(s.market_table)
+        s.market_price_foot = QLabel('Duplo clique em uma oferta para abrir o anúncio. Confira modelo, condição, vendedor, frete, prazo e garantia.')
+        s.market_price_foot.setWordWrap(True); s.market_price_foot.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
+        pv.addWidget(s.market_price_foot); v.addWidget(prices)
+
+        chat_panel = QFrame(); chat_panel.setObjectName('panel')
+        cv = QVBoxLayout(chat_panel); cv.setContentsMargins(12, 10, 12, 10)
+        header = QHBoxLayout()
+        chat_title = QLabel('CONVERSE COM A IA SOBRE QUALQUER ASSUNTO DE PC')
+        chat_title.setStyleSheet('font-size:11px;font-weight:900;color:#E6C6F0;background:transparent;')
+        header.addWidget(chat_title); header.addStretch()
+        cfg = load('state.json', {}).get('ai_settings', {})
+        s.market_mode = QComboBox(); s.market_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)'])
+        s.market_mode.setCurrentIndex(1 if cfg.get('mode') == 'ollama' else 0); s.market_mode.setMinimumWidth(190); header.addWidget(s.market_mode)
+        s.market_model = QLineEdit(cfg.get('model', 'qwen2.5:3b')); s.market_model.setMaximumWidth(120); header.addWidget(s.market_model)
+        s.market_endpoint = QLineEdit(cfg.get('endpoint', 'http://127.0.0.1:11434/api/chat')); s.market_endpoint.setMaximumWidth(220); header.addWidget(s.market_endpoint)
+        cv.addLayout(header)
+        ai_note = QLabel('Offline: base integrada. Ollama: modelo generativo instalado no seu PC. Quando você perguntar preços e houver uma chave configurada, os resultados online serão fornecidos como contexto à IA.')
+        ai_note.setWordWrap(True); ai_note.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
+        cv.addWidget(ai_note)
+        s.market_history = []
+        s.market_chat = QTextEdit(); s.market_chat.setReadOnly(True); s.market_chat.setMinimumHeight(180)
+        s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b> · Pergunte sobre CPU, GPU, RAM, placa-mãe, fonte, SSD, montagem, upgrades, compatibilidade, Windows, jogos, temperatura, rede, custo-benefício ou preços de peças.</p>')
+        cv.addWidget(s.market_chat, 1)
+        quick = QHBoxLayout()
+        for caption, question in (
+            ('Montar PC', 'Me ajude a montar um PC para jogos dentro do meu orçamento.'),
+            ('Melhor upgrade', 'Qual upgrade faria mais diferença no meu PC?'),
+            ('Compatibilidade', 'Como verificar se CPU, placa-mãe, RAM e GPU são compatíveis?'),
+            ('Preço de peça', 'Pesquise o menor e o maior preço encontrado para RTX 4060 8GB.'),
+        ):
+            b = QPushButton(caption); b.setObjectName('fav'); b.setMinimumHeight(31)
+            b.clicked.connect(lambda _=False, q=question: s.send_market_question(q)); quick.addWidget(b)
+        cv.addLayout(quick)
+        entry = QHBoxLayout()
+        s.market_input = QLineEdit(); s.market_input.setPlaceholderText('Pergunte qualquer coisa sobre PC ou sobre o preço de uma peça...')
+        s.market_input.returnPressed.connect(s.send_market_question); entry.addWidget(s.market_input, 1)
+        s.market_send_btn = QPushButton('Perguntar  ➤'); s.market_send_btn.setObjectName('cta'); s.market_send_btn.setMinimumWidth(120)
+        s.market_send_btn.clicked.connect(s.send_market_question); entry.addWidget(s.market_send_btn)
+        cv.addLayout(entry); v.addWidget(chat_panel, 1)
+        key = pc_market.load_api_key(s.market_key_path)
+        s.market_key_status.setText('● Chave protegida encontrada.' if key else '● Preços online não configurados. O chat de PC continua disponível.')
+        s.market_key_status.setStyleSheet('font-size:10px;color:#45D6A0;background:transparent;' if key else 'font-size:10px;color:#E7B3CB;background:transparent;')
+        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded); scroll.setWidget(w)
+        return scroll
+
+    def save_market_key(s):
+        key = s.market_key_input.text().strip()
+        if not key:
+            return QMessageBox.information(s, 'ZN PC Market AI', 'Cole uma chave SerpApi antes de salvar.')
+        try:
+            pc_market.store_api_key(s.market_key_path, key)
+            s.market_key_input.clear()
+            s.market_key_status.setText('● Chave salva com proteção do Windows (DPAPI).')
+            s.market_key_status.setStyleSheet('font-size:10px;color:#45D6A0;background:transparent;')
+            QMessageBox.information(s, 'ZN PC Market AI', 'Chave salva de forma protegida neste usuário do Windows.')
+        except Exception as exc:
+            QMessageBox.warning(s, 'ZN PC Market AI', str(exc))
+
+    def clear_market_key(s):
+        try:
+            pc_market.clear_api_key(s.market_key_path)
+            s.market_key_input.clear()
+            s.market_key_status.setText('● Chave removida. A IA geral continua disponível.')
+            s.market_key_status.setStyleSheet('font-size:10px;color:#E7B3CB;background:transparent;')
+        except Exception as exc:
+            QMessageBox.warning(s, 'ZN PC Market AI', str(exc))
+
+    def open_market_provider(s):
+        QDesktopServices.openUrl(QUrl(pc_market.SERPAPI_SIGNUP_URL))
+
+    def search_market_prices(s):
+        query = s.market_price_query.text().strip()
+        if not query:
+            return QMessageBox.information(s, 'Comparar preços', 'Digite o modelo completo da peça, incluindo marca e capacidade.')
+        key = pc_market.load_api_key(s.market_key_path)
+        if not key:
+            s.market_price_status.setText('Configure uma chave SerpApi para habilitar preços automáticos.')
+            return QMessageBox.information(s, 'Preços online', 'A comparação automática precisa de uma chave SerpApi. A conversa de PC continua funcionando sem ela.')
+        s.market_search_btn.setEnabled(False)
+        s.market_price_status.setText('● Pesquisando ofertas no Google Shopping Brasil...')
+        def job():
+            try:
+                return {'result': pc_market.search_google_shopping(query, key), 'error': ''}
+            except Exception as exc:
+                return {'result': None, 'error': str(exc)}
+        s.run(job, s.market_prices_received)
+
+    def market_prices_received(s, payload):
+        s.market_search_btn.setEnabled(True)
+        if not payload:
+            s.market_display_prices(None, 'A consulta não retornou uma resposta.')
+            return
+        s.market_display_prices(payload.get('result'), payload.get('error', ''))
+
+    def market_display_prices(s, result=None, error=''):
+        s.market_table.setRowCount(0)
+        if error:
+            s.market_price_status.setText('● ' + error)
+            s.market_cheapest.setText('MENOR PREÇO ENCONTRADO\n—')
+            s.market_highest.setText('MAIOR PREÇO ENCONTRADO\n—')
+            return
+        if not result:
+            s.market_price_status.setText('Nenhuma oferta verificável foi recebida.')
+            return
+        offers = result.get('results') or []
+        s.market_price_status.setText(f"● {len(offers)} oferta(s) com preço e link · consulta: {result.get('fetched_at', 'horário não disponível')}")
+        low, high = result.get('cheapest'), result.get('most_expensive')
+        s.market_cheapest.setText(f"MENOR PREÇO ENCONTRADO\n{low['price_text']}\n{low['store']}" if low else 'MENOR PREÇO ENCONTRADO\n—')
+        s.market_highest.setText(f"MAIOR PREÇO ENCONTRADO\n{high['price_text']}\n{high['store']}" if high else 'MAIOR PREÇO ENCONTRADO\n—')
+        s.market_table.setRowCount(len(offers))
+        for row, offer in enumerate(offers):
+            rating = offer.get('rating')
+            reviews = offer.get('reviews')
+            cells = (offer.get('title', ''), offer.get('store', ''), offer.get('price_text', ''),
+                     offer.get('delivery', 'Frete não informado'),
+                     f"{rating} ({reviews})" if rating not in (None, '') else '—')
+            for col, value in enumerate(cells):
+                item = QTableWidgetItem(str(value))
+                if col == 0:
+                    item.setData(Qt.UserRole, offer.get('link', ''))
+                if col == 2 and offer is low:
+                    item.setForeground(QBrush(QColor('#45D6A0')))
+                s.market_table.setItem(row, col, item)
+        s.market_price_foot.setText('Duplo clique em uma oferta para abrir o anúncio. Compare o modelo exato, condição, vendedor, frete, prazo e garantia. Os resultados são apenas os anúncios retornados nesta consulta, não todas as lojas do mercado.')
+
+    def open_market_result(s, row, column):
+        first = s.market_table.item(row, 0)
+        link = first.data(Qt.UserRole) if first else ''
+        if link:
+            QDesktopServices.openUrl(QUrl(str(link)))
+
+    def send_market_question(s, question=None):
+        q = (question if question is not None else s.market_input.text()).strip()
+        if not q:
+            return
+        s.market_input.clear()
+        s.market_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
+        s.market_status.setText('● Consultando...')
+        s.market_send_btn.setEnabled(False)
+        s.market_mode.setEnabled(False)
+        mode = 'ollama' if s.market_mode.currentIndex() == 1 else 'offline'
+        model = s.market_model.text().strip()
+        endpoint = s.market_endpoint.text().strip()
+        state = load('state.json', {})
+        state['ai_settings'] = {'mode': mode, 'model': model, 'endpoint': endpoint}
+        save('state.json', state)
+        context = s.help_context()
+        history = list(s.market_history)
+        key = pc_market.load_api_key(s.market_key_path)
+        wants_prices = pc_market.is_price_query(q)
+
+        def job():
+            price_result, price_error = None, ''
+            if wants_prices:
+                if not key:
+                    price_error = 'Para pesquisar preços atuais, configure a chave SerpApi na parte de preços online desta página.'
+                else:
+                    try:
+                        product_query = pc_market.product_query_from_question(q)
+                        price_result = pc_market.search_google_shopping(product_query, key)
+                        context['shopping_searched_at'] = price_result.get('fetched_at')
+                        context['shopping_results'] = [
+                            {k: item.get(k) for k in ('title', 'store', 'price_text', 'delivery', 'condition', 'link')}
+                            for item in (price_result.get('results') or [])[:20]
+                        ]
+                    except Exception as exc:
+                        price_error = str(exc)
+            if mode == 'ollama':
+                answer = ai_assistant.ollama_answer(q, context, endpoint, model, history=history)
+                label = 'IA generativa local (Ollama)'
+            else:
+                answer = ai_assistant.offline_answer(q, context)
+                label = 'Ajuda integrada (offline)'
+            if price_result:
+                answer += '\n\n' + pc_market.format_price_comparison(price_result)
+            elif price_error:
+                answer += '\n\n' + price_error
+            return {'answer': answer, 'mode': label, 'prices': price_result, 'price_error': price_error}
+
+        def received(result):
+            s.market_send_btn.setEnabled(True)
+            s.market_mode.setEnabled(True)
+            if not result:
+                s.market_status.setText('● Não foi possível concluir a pergunta.')
+                s.market_chat.append('<p style="color:#F0A5B8">A consulta falhou. Confira o Ollama ou tente Ajuda integrada.</p>')
+                return
+            if result.get('prices'):
+                s.market_display_prices(result['prices'])
+            elif result.get('price_error'):
+                s.market_display_prices(None, result['price_error'])
+            answer = str(result.get('answer', ''))
+            s.market_history.extend([{'role': 'user', 'content': q}, {'role': 'assistant', 'content': answer}])
+            s.market_history = s.market_history[-10:]
+            body = html.escape(answer).replace('\n', '<br>')
+            label = html.escape(str(result.get('mode', 'ZN PC Market AI')))
+            s.market_chat.append(f'<p style="color:#D9B2F2"><b>ZN PC Market AI</b> <span style="color:#8F829F;font-size:10px">· {label}</span><br>{body}</p>')
+            s.market_status.setText('● Resposta pronta')
+            s.market_status.setStyleSheet('font-size:10px;font-weight:800;color:#45D6A0;background:transparent;')
+            s.market_chat.verticalScrollBar().setValue(s.market_chat.verticalScrollBar().maximum())
+
+        worker = Worker(job)
+        worker.done.connect(received)
+        s._ws.append(worker)
+        worker.start()
 
     # ---- Atualizações pelo GitHub Releases
     def p_updates(s):
