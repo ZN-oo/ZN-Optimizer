@@ -22,8 +22,11 @@ class LogoIntegrationTests(unittest.TestCase):
         self.assertIn('QIcon', source)
         self.assertIn("'zn_optimizer.ico'", source)
         self.assertIn("'zn_optimizer_mascot.png'", source)
-        self.assertIn('DwmSetWindowAttribute', source)
-        self.assertIn('apply_dark_titlebar', source)
+        self.assertIn('class WindowTitleBar(QWidget):', source)
+        self.assertIn('Qt.FramelessWindowHint', source)
+        self.assertIn('enable_native_resize_frame', source)
+        self.assertNotIn('DwmSetWindowAttribute', source)
+        self.assertNotIn('apply_dark_titlebar', source)
         self.assertIn('resource_path(', source)
 
     def test_build_embeds_windows_icon(self):
