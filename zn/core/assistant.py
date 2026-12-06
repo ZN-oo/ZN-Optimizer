@@ -160,10 +160,9 @@ def offline_answer(question: str, context: dict[str, Any] | None = None) -> str:
         return ("Posso ajudar a comparar custos e benefícios, mas não tenho acesso a preços ou estoque em tempo real. "
                 "Informe seu orçamento, os modelos exatos e os preços/links das opções. Também diga o restante do seu PC "
                 "e o uso principal para eu avaliar compatibilidade, desempenho esperado, consumo e custos extras.")
-    return ("Posso ajudar com praticamente qualquer assunto de PC: hardware, compatibilidade, montagem, upgrades, "
-            "Windows, drivers, jogos, desempenho, temperaturas, rede, periféricos e custo-benefício. "
-            "No modo offline, minhas respostas vêm de uma base integrada; para perguntas muito específicas, escolha "
-            "IA generativa local (Ollama).\n\n"
+    return ("Ainda não encontrei uma orientação pronta na base offline para essa pergunta específica, mas posso ajudar "
+            "com hardware, compatibilidade, montagem, upgrades, Windows, drivers, jogos, desempenho, temperaturas, "
+            "rede, periféricos e custo-benefício. Para perguntas mais abertas e detalhadas, escolha IA generativa local (Ollama).\n\n"
             "Para um diagnóstico ou recomendação, informe os modelos exatos das peças, o que você estava fazendo "
             "e a mensagem de erro, se houver. Para compras, inclua orçamento e preços/links encontrados. "
             "Não envie senhas ou informações pessoais.")
