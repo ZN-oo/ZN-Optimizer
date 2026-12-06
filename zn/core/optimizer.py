@@ -10,8 +10,8 @@ GENERIC = {
     'mid': {'Resolução': '1080p', 'Qualidade geral': 'Média', 'Sombras/efeitos': 'Médio', 'Anti-aliasing': 'FXAA/TAA', 'Limite de FPS': '60 ou taxa do monitor'},
     'high': {'Resolução': '1080p–1440p', 'Qualidade geral': 'Alta', 'Sombras/efeitos': 'Alto', 'Anti-aliasing': 'TAA/MSAA 2x', 'Limite de FPS': 'taxa do monitor'}}
 ACTIONS = {
-    'power': {'title': 'Plano de energia: Alto desempenho', 'why': 'evita a CPU reduzir frequência durante o jogo.', 'risk': 'mais consumo e calor; restaurado ao desfazer.'},
-    'priority': {'title': 'Prioridade Alta para o processo do jogo', 'why': 'o Windows prioriza o jogo sobre apps de fundo.', 'risk': 'nunca usa "Tempo real"; volta ao normal ao desfazer.'},
+    'power': {'title': 'Plano de energia: Alto desempenho', 'why': 'pode reduzir comportamentos de economia de energia; ganho depende do hardware.', 'risk': 'mais consumo e temperatura; em notebooks pode reduzir a autonomia. Restaurado ao desfazer.'},
+    'priority': {'title': 'Prioridade acima do normal para o processo do jogo', 'why': 'dá uma preferência moderada ao jogo sem usar prioridade alta.', 'risk': 'não garante aumento de FPS e pode afetar outras tarefas. Volta ao normal ao desfazer.'},
     'cache': {'title': 'Limpar cache do jogo', 'why': 'cache corrompido causa travadas; é recriado sozinho.', 'risk': 'primeiro carregamento mais lento. Mods e configs não são tocados.'}}
 
 def library():
@@ -59,7 +59,7 @@ def plan(hw, g, mode):
     s = dict((g.get('settings') or {}).get(lv) or GENERIC[lv])
     if g.get('emulator'): s.update(emulator_cfg(hw, mode))
     acts = [] if mode == 'seguro' else ['power', 'priority']
-    if g.get('cache_dirs'): acts.append('cache')
+
     return {'level': lv, 'bottlenecks': analyze(hw, g), 'settings': s, 'actions': acts}
 
 def apply(g, ids):
@@ -80,7 +80,7 @@ def apply(g, ids):
         n = 0
         for p in running(g):
             if str(p.pid) in b['prio']: continue
-            try: b['prio'][str(p.pid)] = p.nice(); p.nice(psutil.HIGH_PRIORITY_CLASS); n += 1
+            try: b['prio'][str(p.pid)] = p.nice(); p.nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS); n += 1
             except Exception: pass
         msgs.append(f'Prioridade alta em {n} processo(s) do jogo (abra o jogo antes, se 0).')
     if 'cache' in ids:
@@ -102,7 +102,7 @@ def boost_new(g):
     b = load(f, {}); n = 0
     for p in running(g):
         if str(p.pid) in b.setdefault('prio', {}): continue
-        try: b['prio'][str(p.pid)] = p.nice(); p.nice(psutil.HIGH_PRIORITY_CLASS); n += 1
+        try: b['prio'][str(p.pid)] = p.nice(); p.nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS); n += 1
         except Exception: pass
     if n: save(f, b)
 
