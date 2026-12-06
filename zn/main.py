@@ -923,6 +923,7 @@ class App(QMainWindow):
         s.market_ai_note.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
         cv.addWidget(s.market_ai_note)
         s.market_mode.currentIndexChanged.connect(s.market_ai_mode_changed)
+        s.market_ai_mode_changed(s.market_mode.currentIndex())
         s.market_history = []
         s.market_chat = QTextEdit(); s.market_chat.setReadOnly(True); s.market_chat.setMinimumHeight(180)
         s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b> · Pergunte sobre CPU, GPU, RAM, placa-mãe, fonte, SSD, montagem, upgrades, compatibilidade, Windows, jogos, temperatura, rede, custo-benefício ou preços de peças.</p>')
@@ -1052,26 +1053,32 @@ class App(QMainWindow):
             s.market_ai_note.setText('Ajuda integrada: responde usando a base offline do ZN. As buscas de preços continuam no painel acima.')
             s.market_status.setText('● Modo offline selecionado')
 
-    def open_market_online(s):
-        question = s.market_input.text().strip()
-        if question:
-            QApplication.clipboard().setText(question)
-            s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b><br>Pergunta copiada. O HuggingChat vai abrir no navegador; cole o texto no campo da conversa. A resposta fica no site e não volta automaticamente para o ZN.</p>')
+    def open_market_online(s, question=None):
+        q = (question if question is not None else s.market_input.text()).strip()
+        if q:
+            QApplication.clipboard().setText(q)
+            s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b><br>Pergunta copiada para a área de transferência. O HuggingChat vai abrir no navegador; cole o texto no campo da conversa. A resposta permanece no site e não é importada automaticamente para o ZN.</p>')
         QDesktopServices.openUrl(QUrl('https://huggingface.co/chat/'))
 
     def send_market_question(s, question=None):
         q = (question if question is not None else s.market_input.text()).strip()
         if not q:
             return
+        selected_mode = s.market_mode.currentIndex()
+        if selected_mode == 2:
+            state = load('state.json', {})
+            state['ai_settings'] = {'mode': 'huggingchat'}
+            save('state.json', state)
+            s.market_input.clear()
+            s.market_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
+            s.market_status.setText('● Abrindo IA online no navegador')
+            s.open_market_online(q)
+            return
         s.market_input.clear()
         s.market_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
         s.market_status.setText('● Consultando...')
         s.market_send_btn.setEnabled(False)
         s.market_mode.setEnabled(False)
-        selected_mode = s.market_mode.currentIndex()
-        if selected_mode == 2:
-            s.open_market_online()
-            return
         mode = 'ollama' if selected_mode == 1 else 'offline'
         model = s.market_model.text().strip()
         endpoint = s.market_endpoint.text().strip()
