@@ -38,6 +38,21 @@ GENERAL = [
         "validation": "A Microsoft documenta redução de atividade de fundo e melhoria de inicialização; não afirma um ganho fixo de FPS.",
     },
     {
+        "id": "gpu_per_app",
+        "title": "Escolher GPU de alto desempenho por jogo",
+        "category": "Gráficos do Windows",
+        "level": "CONDICIONAL",
+        "applies": "Notebooks/PCs com duas ou mais GPUs (integrada + dedicada)",
+        "effect": "Permite indicar ao Windows qual GPU deve executar um jogo específico; pode evitar que um jogo use por engano a GPU de economia de energia.",
+        "tradeoff": "Não aumenta o desempenho de um PC que tem apenas uma GPU. Em notebooks, pode aumentar consumo e temperatura.",
+        "action_label": "Abrir gráficos por aplicativo",
+        "settings_uri": "ms-settings:display-graphics",
+        "source_label": "Microsoft Support — Graphics preference",
+        "source_url": "https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11",
+        "validation": "A Microsoft documenta as opções Power saving/High performance para aplicativos quando o PC tem mais de uma GPU.",
+        "hybrid_only": True,
+    },
+    {
         "id": "power_mode",
         "title": "Modo de energia: Melhor desempenho",
         "category": "Energia",
@@ -326,6 +341,9 @@ def get_recommendations(
         if item.get("windows11_only") and not windows11:
             continue
         items.append(dict(item))
+
+    gpu_names = hw.get("gpus", []) if isinstance(hw, dict) else []
+    items = [item for item in items if not item.get("hybrid_only") or len(gpu_names) > 1]
 
     vendors = _gpu_vendors(hw)
     if "nvidia" in vendors:
