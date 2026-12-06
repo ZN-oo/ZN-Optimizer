@@ -13,7 +13,7 @@ on:
       version:
         description: "Versão a publicar (ex.: 1.2.0)"
         required: true
-        default: "1.2.0"
+        default: "1.2.2"
         type: string
 
 permissions:
@@ -98,10 +98,14 @@ jobs:
       - name: Instalar dependências e executar testes
         shell: pwsh
         working-directory: zn
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           python -m pip install --upgrade pip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install -r requirements.txt pyinstaller
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m compileall -q .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s tests -p "test_*.py" -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

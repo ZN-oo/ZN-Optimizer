@@ -1,7 +1,7 @@
 import sys, os, time, html, platform, psutil
 from collections import deque
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
-from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF
+from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF, QPoint
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon
 from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance
 from core.common import load, save, log, fmt, APP
@@ -20,6 +20,13 @@ QScrollArea::viewport {{background:transparent}}
 QScrollArea>QWidget>QWidget {{background:transparent}}
 #side {{background:#0D0B19; border-right:1px solid #302044}}
 #topbar {{background:#100D1D; border-bottom:1px solid #49205C}}
+#windowShell {{background:#09090D}}
+#windowTitleBar {{background:#09090D; border-bottom:1px solid #302044}}
+QLabel#windowTitleLabel {{background:transparent; color:#F4F0FA; font-size:12px; font-weight:600}}
+QPushButton#windowControl {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:15px; font-weight:500}}
+QPushButton#windowControl:hover {{background:#30263A; color:#FFFFFF}}
+QPushButton#windowControlClose {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:18px; font-weight:500}}
+QPushButton#windowControlClose:hover {{background:#C42B48; color:#FFFFFF}}
 #h1 {{font-size:25px; font-weight:800}}
 #card {{background:#121020; border:1px solid #302044; border-radius:13px; padding:12px; color:#A9A1B9}}
 QFrame#panel {{background:rgba(15,13,27,218); border:1px solid #3A2452; border-top:2px solid #C447D8; border-radius:13px}}
@@ -174,9 +181,115 @@ def page(title):
     v = QVBoxLayout(w); v.setContentsMargins(28, 24, 28, 24)
     t = QLabel(title); t.setObjectName('h1'); v.addWidget(t); return w, v
 
+# Valores HT* usados pelo Windows em WM_NCHITTEST.
+HTCLIENT = 1
+HTCAPTION = 2
+HTLEFT = 10
+HTRIGHT = 11
+HTTOP = 12
+HTTOPLEFT = 13
+HTTOPRIGHT = 14
+HTBOTTOM = 15
+HTBOTTOMLEFT = 16
+HTBOTTOMRIGHT = 17
+
+def window_hit_test(x, y, width, height, titlebar_height=32, controls_width=138,
+                    resize_margin=7, maximized=False):
+    """Calcula áreas de arraste, redimensionamento e botões da moldura customizada."""
+    if not maximized:
+        left = x < resize_margin
+        right = x >= width - resize_margin
+        top = y < resize_margin
+        bottom = y >= height - resize_margin
+        if top and left: return HTTOPLEFT
+        if top and right: return HTTOPRIGHT
+        if bottom and left: return HTBOTTOMLEFT
+        if bottom and right: return HTBOTTOMRIGHT
+        if left: return HTLEFT
+        if right: return HTRIGHT
+        if top: return HTTOP
+        if bottom: return HTBOTTOM
+    if y < titlebar_height and x < width - controls_width:
+        return HTCAPTION
+    return HTCLIENT
+
+
+class WindowTitleBar(QWidget):
+    """Barra superior própria: não depende do tema claro/escuro do Windows."""
+    HEIGHT = 32
+    CONTROL_WIDTH = 46
+    CONTROLS_WIDTH = CONTROL_WIDTH * 3
+
+    def __init__(s, window):
+        super().__init__(window)
+        s.window = window
+        s.setObjectName('windowTitleBar')
+        s.setFixedHeight(s.HEIGHT)
+        s.setAttribute(Qt.WA_StyledBackground, True)
+
+        layout = QHBoxLayout(s)
+        layout.setContentsMargins(10, 0, 0, 0)
+        layout.setSpacing(8)
+
+        s.app_icon = QLabel()
+        s.app_icon.setFixedSize(16, 16)
+        s.app_icon.setAlignment(Qt.AlignCenter)
+        s.app_icon.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        icon = window.windowIcon()
+        if not icon.isNull():
+            s.app_icon.setPixmap(icon.pixmap(16, 16))
+        layout.addWidget(s.app_icon)
+
+        s.title_label = QLabel(window.windowTitle())
+        s.title_label.setObjectName('windowTitleLabel')
+        s.title_label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        layout.addWidget(s.title_label)
+        layout.addStretch(1)
+
+        s.minimize_button = QPushButton('—')
+        s.minimize_button.setObjectName('windowControl')
+        s.minimize_button.setToolTip('Minimizar')
+        s.minimize_button.setAccessibleName('Minimizar janela')
+        s.minimize_button.setFixedSize(s.CONTROL_WIDTH, s.HEIGHT)
+        s.minimize_button.clicked.connect(window.showMinimized)
+        layout.addWidget(s.minimize_button)
+
+        s.maximize_button = QPushButton('□')
+        s.maximize_button.setObjectName('windowControl')
+        s.maximize_button.setToolTip('Maximizar')
+        s.maximize_button.setAccessibleName('Maximizar ou restaurar janela')
+        s.maximize_button.setFixedSize(s.CONTROL_WIDTH, s.HEIGHT)
+        s.maximize_button.clicked.connect(s.toggle_maximize)
+        layout.addWidget(s.maximize_button)
+
+        s.close_button = QPushButton('×')
+        s.close_button.setObjectName('windowControlClose')
+        s.close_button.setToolTip('Fechar')
+        s.close_button.setAccessibleName('Fechar janela')
+        s.close_button.setFixedSize(s.CONTROL_WIDTH, s.HEIGHT)
+        s.close_button.clicked.connect(window.close)
+        layout.addWidget(s.close_button)
+
+    def toggle_maximize(s):
+        if s.window.isMaximized():
+            s.window.showNormal()
+        else:
+            s.window.showMaximized()
+        s.update_maximize_button()
+
+    def update_maximize_button(s):
+        maximized = s.window.isMaximized()
+        s.maximize_button.setText('❐' if maximized else '□')
+        s.maximize_button.setToolTip('Restaurar' if maximized else 'Maximizar')
+
+
 class App(QMainWindow):
     def __init__(s):
-        super().__init__(); s.setWindowTitle('ZN Optimizer'); s.resize(1500, 900); s.setMinimumSize(1120, 720)
+        super().__init__()
+        # A moldura e a barra de título são desenhadas pelo próprio Qt; o tema do Windows
+        # deixa de poder transformar a faixa superior em branca.
+        s.setWindowFlags(Qt.Window | Qt.FramelessWindowHint)
+        s.setWindowTitle('ZN Optimizer'); s.resize(1500, 900); s.setMinimumSize(1120, 720)
         # Ícone oficial do ZN na barra de título, janela e taskbar do Windows.
         app_icon = QIcon(resource_path(os.path.join('assets', 'zn_optimizer.ico')))
         if not app_icon.isNull():
@@ -185,7 +298,13 @@ class App(QMainWindow):
             if app is not None: app.setWindowIcon(app_icon)
         s._ws = []; s.tmp = None; s.ping = False; s._io = None; s._busy = set(); s.latest_gpu = None; s.cpuh = deque(maxlen=30); s.items = []; s.shown = []; s.active = bool(load('state.json', {}).get('active')); s.n = 0
         s.lib = optimizer.library(); s.hw = hardware.saved()
-        root = Root(); root.setObjectName('root'); root.setAttribute(Qt.WA_StyledBackground, False); s.root = root; s.setCentralWidget(root)
+        root = Root(); root.setObjectName('root'); root.setAttribute(Qt.WA_StyledBackground, False); s.root = root
+        shell = QWidget(); shell.setObjectName('windowShell')
+        shell_layout = QVBoxLayout(shell); shell_layout.setContentsMargins(0, 0, 0, 0); shell_layout.setSpacing(0)
+        s.title_bar = WindowTitleBar(s)
+        shell_layout.addWidget(s.title_bar)
+        shell_layout.addWidget(root, 1)
+        s.setCentralWidget(shell)
         _st = load('state.json', {}); root.set_bg(_st.get('app_bg'), _st.get('bg_dim', 35))
         L = QHBoxLayout(root); L.setContentsMargins(0, 0, 0, 0); L.setSpacing(0)
         side = QWidget(); side.setObjectName('side'); side.setFixedWidth(204); sl = QVBoxLayout(side); sl.setContentsMargins(8, 16, 8, 14); sl.setSpacing(3)
@@ -252,82 +371,66 @@ class App(QMainWindow):
 
     def showEvent(s, event):
         super().showEvent(event)
-        # O Windows pode redesenhar a moldura durante a abertura; reaplica após a janela aparecer.
-        for delay in (0, 150, 450):
-            QTimer.singleShot(delay, s.apply_dark_titlebar)
+        if sys.platform == 'win32':
+            QTimer.singleShot(0, s.enable_native_resize_frame)
 
-    def apply_dark_titlebar(s):
+    def enable_native_resize_frame(s):
+        # Reativa somente o estilo de redimensionamento do Windows, sem restaurar o título nativo.
         if sys.platform != 'win32':
             return
         try:
             import ctypes
             from ctypes import wintypes
-            hwnd = wintypes.HWND(int(s.winId()))
-
-            # Ativa o modo escuro nativo por aplicativo no Windows 10/11.
-            # Os exports de uxtheme são opcionais e não documentados; se não existirem,
-            # a aplicação continua usando os atributos DWM compatíveis.
-            try:
-                uxtheme = ctypes.WinDLL('uxtheme')
-                kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
-                get_proc = kernel32.GetProcAddress
-                get_proc.argtypes = [wintypes.HMODULE, ctypes.c_void_p]
-                get_proc.restype = ctypes.c_void_p
-                build = sys.getwindowsversion().build
-
-                preferred_ptr = get_proc(uxtheme._handle, ctypes.c_void_p(135))
-                if preferred_ptr:
-                    if build >= 18334:
-                        set_preferred_mode = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_int)(preferred_ptr)
-                        set_preferred_mode(2)  # ForceDark
-                    elif build >= 17763:
-                        allow_dark_app = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.BOOL)(preferred_ptr)
-                        allow_dark_app(True)
-
-                allow_ptr = get_proc(uxtheme._handle, ctypes.c_void_p(133))
-                if allow_ptr and build >= 17763:
-                    allow_dark_window = ctypes.WINFUNCTYPE(
-                        wintypes.BOOL, wintypes.HWND, wintypes.BOOL
-                    )(allow_ptr)
-                    allow_dark_window(hwnd, True)
-            except Exception as theme_exc:
-                log(f'Fallback do tema escuro do Windows indisponível: {theme_exc}')
-
-            dwm = ctypes.WinDLL('dwmapi')
-            setter = dwm.DwmSetWindowAttribute
-            setter.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
-            setter.restype = wintypes.HRESULT
-
-            dark = ctypes.c_int(1)
-            # Tenta os dois identificadores: 20 nas versões recentes e 19 no fallback legado.
-            # Não interrompe após o primeiro retorno bem-sucedido: alguns builds exigem o legado.
-            for attribute in (20, 19):
-                setter(hwnd, attribute, ctypes.byref(dark), ctypes.sizeof(dark))
-
-            # Windows 11: força a legenda preta e os botões/texto claros.
-            caption = ctypes.c_uint(0x00000000)
-            text = ctypes.c_uint(0x00FFFFFF)
-            setter(hwnd, 35, ctypes.byref(caption), ctypes.sizeof(caption))
-            setter(hwnd, 36, ctypes.byref(text), ctypes.sizeof(text))
-
-            # Pede ao Windows para redesenhar a moldura nativa com os atributos atualizados.
             user32 = ctypes.WinDLL('user32', use_last_error=True)
-            user32.SetWindowPos.argtypes = [
-                wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
-                ctypes.c_int, ctypes.c_int, wintypes.UINT
-            ]
-            user32.SetWindowPos.restype = wintypes.BOOL
-            user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0027)  # NOMOVE|NOSIZE|NOZORDER|FRAMECHANGED
-            try:
-                dwm.DwmFlush()
-            except Exception:
-                pass
+            hwnd = wintypes.HWND(int(s.winId()))
+            get_style = user32.GetWindowLongPtrW
+            get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+            get_style.restype = ctypes.c_ssize_t
+            set_style = user32.SetWindowLongPtrW
+            set_style.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+            set_style.restype = ctypes.c_ssize_t
+
+            GWL_STYLE = -16
+            WS_THICKFRAME = 0x00040000
+            WS_SYSMENU = 0x00080000
+            WS_MINIMIZEBOX = 0x00020000
+            WS_MAXIMIZEBOX = 0x00010000
+            WS_CAPTION = 0x00C00000
+
+            style = int(get_style(hwnd, GWL_STYLE))
+            style = (style | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX) & ~WS_CAPTION
+            set_style(hwnd, GWL_STYLE, style)
+
+            user32.SetWindowPos(
+                hwnd, None, 0, 0, 0, 0,
+                0x0027  # SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED
+            )
         except Exception as exc:
-            # Falhas da API nativa não impedem a abertura nem o uso do aplicativo.
+            log(f'Não foi possível ativar o redimensionamento nativo: {exc}')
+
+    def nativeEvent(s, eventType, message):
+        # A moldura continua redimensionável e arrastável apesar de ser personalizada.
+        # WM_NCHITTEST permite ao Windows tratar bordas, cantos e a área de arraste.
+        if sys.platform == 'win32':
             try:
-                log(f'Não foi possível aplicar a barra de título escura: {exc}')
-            except Exception:
-                pass
+                import ctypes
+                from ctypes import wintypes
+                msg = ctypes.cast(int(message), ctypes.POINTER(wintypes.MSG)).contents
+                if msg.message == 0x0084:  # WM_NCHITTEST
+                    packed = int(msg.lParam)
+                    screen_x = ctypes.c_short(packed & 0xFFFF).value
+                    screen_y = ctypes.c_short((packed >> 16) & 0xFFFF).value
+                    local = s.mapFromGlobal(QPoint(screen_x, screen_y))
+                    hit = window_hit_test(
+                        local.x(), local.y(), s.width(), s.height(),
+                        s.title_bar.height(), s.title_bar.CONTROLS_WIDTH,
+                        resize_margin=7, maximized=s.isMaximized()
+                    )
+                    if hit != HTCLIENT:
+                        return True, hit
+            except Exception as exc:
+                log(f'Falha no teste de borda da janela: {exc}')
+        return super().nativeEvent(eventType, message)
 
     def run(s, fn, cb): s._ws = [x for x in s._ws if x.isRunning()]; w = Worker(fn); w.done.connect(cb); s._ws.append(w); w.start()
     def go(s, i): s.pages.setCurrentIndex(i); s.nav.button(i).setChecked(True)
