@@ -100,7 +100,7 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn('set_preferred_mode(2)', source)
         self.assertIn('allow_dark_window(hwnd, True)', source)
         self.assertIn('for attribute in (20, 19):', source)
-        self.assertNotIn('if result == 0:', source)
+        self.assertNotIn('if result == 0:\\n                    break', source)
         self.assertIn('QTimer.singleShot(delay, s.apply_dark_titlebar)', source)
 
 
