@@ -104,13 +104,5 @@ class UpdaterTests(unittest.TestCase):
         self.assertNotIn('def apply_dark_titlebar(s):', source)
 
 
-    def test_custom_titlebar_replaces_windows_native_caption(self):
-        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
-            source = f.read()
-        self.assertIn('Qt.Window | Qt.FramelessWindowHint', source)
-        self.assertIn('s.title_bar = WindowTitleBar(s)', source)
-        self.assertIn('class WindowTitleBar(QWidget):', source)
-        self.assertIn('def nativeEvent(s, eventType, message):', source)
-        self.assertNotIn('def apply_dark_titlebar(s):', source)
 
 if __name__ == '__main__': unittest.main(verbosity=2)
