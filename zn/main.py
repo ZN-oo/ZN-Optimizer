@@ -698,13 +698,13 @@ class App(QMainWindow):
             QMessageBox.warning(s, 'Atualização não instalada', (result or {}).get('error', 'Falha inesperada.'))
             return
         path = result['path']
-        answer = QMessageBox.question(s, 'Instalar atualização', 'O instalador foi baixado e a verificação SHA-256 foi aprovada.\n\nO ZN será fechado, atualizado e aberto novamente. Deseja continuar?')
+        answer = QMessageBox.question(s, 'Instalar atualização', 'O instalador foi baixado e a verificação SHA-256 foi aprovada.\n\nO ZN será fechado. O Windows solicitará permissão de administrador para instalar a atualização. Confirme a janela do Controle de Conta de Usuário para continuar. Se a instalação falhar ou a solicitação for cancelada, o ZN tentará reabrir a versão atual. Deseja continuar?')
         if answer != QMessageBox.Yes:
             s.update_status.setText('● Atualização baixada; instalação aguardando sua autorização')
             return
         try:
             updater.launch_installer_after_exit(path, os.getpid())
-            s.update_status.setText('● Instalador iniciado. O ZN será fechado para atualizar.')
+            s.update_status.setText('● Aguardando autorização do Windows e instalação. Log: %APPDATA%\\ZN\\updates\\zn_update.log')
             QTimer.singleShot(250, QApplication.quit)
         except Exception as exc:
             QMessageBox.warning(s, 'Não foi possível iniciar a instalação', str(exc))
