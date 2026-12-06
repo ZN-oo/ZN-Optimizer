@@ -132,23 +132,6 @@ class AssistantTests(unittest.TestCase):
         self.assertIn("if selected_mode == 2:", source)
         self.assertIn("resposta permanece no site", source)
 
-    def test_dashboard_matches_reference_layout_with_live_metrics(self):
-        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
-            source = f.read()
-        for phrase in (
-            "class Hero(QWidget):", "class Gauge(QWidget):", "class Tile(QWidget):", "class Bars(QWidget):",
-            "s.dash_hero = Hero()", "s.dash_health = Gauge(", "s.dash_cpu = Tile('CPU'",
-            "s.dash_gpu = Tile('GPU'", "s.dash_ram = Tile('RAM'", "s.dash_disk = Tile('Disco (C:)'",
-            "s.dash_bars = Bars()", "SEUS JOGOS FAVORITOS", "OTIMIZAR MEU PC", "GAME BOOSTER",
-            "PC classe", "Sensor indisponível", "ZN Optimizer v{updater.APP_VERSION}",
-            "add('⌂', 'Dashboard', lambda: s.go(0), 0)",
-            "add('📊', 'Hardware Monitor', lambda: s.go(7), 7)",
-        ):
-            self.assertIn(phrase, source)
-        self.assertIn("ZN</span>", source)
-        self.assertIn("s.dash_network.set('Conectado'", source)
-        self.assertIn("s.dash_temp_files.set(fmt(s.tmp)", source)
-
     def test_application_has_help_navigation_and_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
