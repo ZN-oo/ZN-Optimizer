@@ -3,7 +3,7 @@ from collections import deque
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF, QPoint, QUrl
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon, QPalette, QDesktopServices
-from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance, pc_market
+from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance, pc_market, optimizations
 from core.common import load, save, log, fmt, APP
 
 TIER = {'low': 'Entrada', 'mid': 'Intermediário', 'high': 'Avançado'}
@@ -1305,6 +1305,64 @@ class App(QMainWindow):
         sv.addLayout(buttons)
         v.addWidget(settings_panel)
 
+        # Catálogo curado: cada item identifica alcance, benefício, limite e fonte.
+        verified_panel = QFrame(); verified_panel.setObjectName('panel')
+        vv = QVBoxLayout(verified_panel); vv.setContentsMargins(13, 11, 13, 11); vv.setSpacing(8)
+        verified_header = QHBoxLayout()
+        verified_title = QLabel('OTIMIZAÇÕES PESQUISADAS E VERIFICADAS')
+        verified_title.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px')
+        verified_header.addWidget(verified_title); verified_header.addStretch()
+        s.optimization_count = QLabel('Analisando hardware…')
+        s.optimization_count.setStyleSheet('font-size:10px;font-weight:800;color:#D8B3E8;background:#211329;border:1px solid #5A2B64;border-radius:8px;padding:5px 8px;')
+        verified_header.addWidget(s.optimization_count)
+        refresh_catalog = QPushButton('Atualizar lista')
+        refresh_catalog.clicked.connect(s.refresh_verified_optimizations)
+        verified_header.addWidget(refresh_catalog)
+        vv.addLayout(verified_header)
+        verified_note = QLabel(
+            'A lista combina documentação oficial e pesquisa pública em YouTube/Reddit. '
+            '“Documentado” confirma que o recurso existe; “Condicional” significa que o efeito depende do jogo e do hardware. '
+            'O ZN não ativa estes ajustes sozinho: abre a tela oficial ou o guia para você revisar.'
+        )
+        verified_note.setWordWrap(True); verified_note.setStyleSheet('color:#B8AEC9;font-size:10px')
+        vv.addWidget(verified_note)
+        s.optimization_cards = QVBoxLayout()
+        s.optimization_cards.setSpacing(8)
+        vv.addLayout(s.optimization_cards)
+        v.addWidget(verified_panel)
+
+        # O que ficou de fora e por quê: transparência sobre tweaks populares sem benefício universal.
+        excluded_panel = QFrame(); excluded_panel.setObjectName('panel')
+        ev = QVBoxLayout(excluded_panel); ev.setContentsMargins(13, 10, 13, 10)
+        excluded_title = QLabel('AJUSTES POPULARES QUE O ZN NÃO APLICA')
+        excluded_title.setStyleSheet('font-weight:900;color:#F0A5B8;letter-spacing:1px')
+        ev.addWidget(excluded_title)
+        s.excluded_text = QTextEdit(); s.excluded_text.setReadOnly(True); s.excluded_text.setMaximumHeight(150)
+        s.excluded_text.setPlainText('\n'.join(
+            f"• {item['title']}: {item['reason']}"
+            for item in optimizations.get_excluded_tweaks()
+        ))
+        ev.addWidget(s.excluded_text)
+        v.addWidget(excluded_panel)
+
+        # Fontes sociais: são referências para avaliar ideias, não prova automática.
+        community_panel = QFrame(); community_panel.setObjectName('panel')
+        sv = QVBoxLayout(community_panel); sv.setContentsMargins(13, 10, 13, 10)
+        community_title = QLabel('PESQUISA NA COMUNIDADE · YOUTUBE E REDDIT')
+        community_title.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px')
+        sv.addWidget(community_title)
+        community_note = QLabel(
+            'Os vídeos e posts abaixo ajudam a encontrar ideias e experiências. '
+            'Visualizações, comentários ou um benchmark de um único computador não comprovam ganho universal. '
+            'Conteúdo não público, protegido por login ou bloqueado para indexação (por exemplo, alguns posts de redes sociais) '
+            'não pôde ser validado e não foi usado como evidência.'
+        )
+        community_note.setWordWrap(True); community_note.setStyleSheet('font-size:10px;color:#B8AEC9')
+        sv.addWidget(community_note)
+        s.community_links = QVBoxLayout(); s.community_links.setSpacing(5)
+        sv.addLayout(s.community_links)
+        v.addWidget(community_panel)
+
         compare_panel = QFrame(); compare_panel.setObjectName('panel'); cv = QVBoxLayout(compare_panel)
         ct = QLabel('COMPARAR FPS ANTES E DEPOIS'); ct.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px'); cv.addWidget(ct)
         note = QLabel('Digite os valores vistos no contador do próprio jogo, usando a mesma cena e as mesmas configurações.')
@@ -1329,6 +1387,7 @@ class App(QMainWindow):
         )
         recommendations.setWordWrap(True); recommendations.setStyleSheet('font-size:11px;color:#C7BED2;padding:12px;background:#171326;border:1px solid #44265E;border-radius:10px;')
         v.addWidget(recommendations)
+        s.refresh_verified_optimizations()
         scroll.setWidget(w)
         return scroll
 
@@ -1379,6 +1438,105 @@ class App(QMainWindow):
             os.startfile(uri)
         except Exception as exc:
             QMessageBox.warning(s, 'Configurações do Windows', f'Não foi possível abrir essa tela automaticamente. Abra-a manualmente nas Configurações do Windows.\n\n{exc}')
+
+    def is_windows_11(s):
+        try:
+            return sys.platform == 'win32' and sys.getwindowsversion().build >= 22000
+        except Exception:
+            return False
+
+    def open_optimization_link(s, url):
+        if url:
+            QDesktopServices.openUrl(QUrl(str(url)))
+
+    def open_optimization_action(s, item):
+        target = item.get('settings_uri')
+        if target:
+            s.open_perf_settings(target)
+        else:
+            s.open_optimization_link(item.get('source_url'))
+
+    def refresh_verified_optimizations(s):
+        if not hasattr(s, 'optimization_cards'):
+            return
+        while s.optimization_cards.count():
+            child = s.optimization_cards.takeAt(0)
+            widget = child.widget()
+            if widget:
+                widget.deleteLater()
+
+        items = optimizations.get_recommendations(s.hw, windows11=s.is_windows_11())
+        vendors = []
+        if s.hw:
+            vendors = [str(x) for x in s.hw.get('gpus', [])]
+        s.optimization_count.setText(f'{len(items)} recomendações · ' + (', '.join(vendors[:2]) if vendors else 'GPU ainda não identificada'))
+
+        for item in items:
+            card = QFrame(); card.setObjectName('panel')
+            layout = QVBoxLayout(card); layout.setContentsMargins(11, 9, 11, 9); layout.setSpacing(5)
+            header = QHBoxLayout()
+            title = QLabel(item['title'])
+            title.setStyleSheet('font-size:12px;font-weight:900;color:#F4E8F7;background:transparent')
+            header.addWidget(title, 1)
+            level_color = '#45D6A0' if item['level'] == 'DOCUMENTADO' else '#E8C16A'
+            tag = QLabel(f"{item['level']} · {item['category']}")
+            tag.setStyleSheet(f'font-size:9px;font-weight:900;color:{level_color};background:#17101D;border:1px solid #53304E;border-radius:7px;padding:4px 6px')
+            header.addWidget(tag)
+            layout.addLayout(header)
+
+            applies = QLabel('Aplica-se a: ' + item['applies'])
+            applies.setWordWrap(True); applies.setStyleSheet('font-size:10px;color:#BBAAC5;background:transparent')
+            layout.addWidget(applies)
+
+            effect = QLabel('Benefício esperado: ' + item['effect'])
+            effect.setWordWrap(True); effect.setStyleSheet('font-size:10px;color:#D8CEDD;background:transparent')
+            layout.addWidget(effect)
+
+            tradeoff = QLabel('Limite / cuidado: ' + item['tradeoff'])
+            tradeoff.setWordWrap(True); tradeoff.setStyleSheet('font-size:10px;color:#E5B6C3;background:transparent')
+            layout.addWidget(tradeoff)
+
+            validation = QLabel('Validação: ' + item['validation'])
+            validation.setWordWrap(True); validation.setStyleSheet('font-size:9px;color:#A99AAF;background:transparent')
+            layout.addWidget(validation)
+
+            buttons = QHBoxLayout()
+            action = QPushButton(item.get('action_label') or 'Abrir guia')
+            action.setObjectName('ctaP')
+            action.clicked.connect(lambda _=False, data=item: s.open_optimization_action(data))
+            buttons.addWidget(action)
+            source = QPushButton('Fonte: ' + item['source_label'])
+            source.clicked.connect(lambda _=False, url=item['source_url']: s.open_optimization_link(url))
+            buttons.addWidget(source)
+            buttons.addStretch()
+            layout.addLayout(buttons)
+            s.optimization_cards.addWidget(card)
+
+        if not items:
+            empty = QLabel('Nenhuma recomendação disponível para o hardware atual.')
+            empty.setStyleSheet('color:#B8AEC9;font-size:11px')
+            s.optimization_cards.addWidget(empty)
+
+        while s.community_links.count():
+            child = s.community_links.takeAt(0)
+            widget = child.widget()
+            if widget:
+                widget.deleteLater()
+        for source in optimizations.get_community_sources():
+            row = QHBoxLayout()
+            button = QPushButton(f"{source['platform']} · {source['title']}")
+            button.setObjectName('fav')
+            button.setMinimumHeight(32)
+            button.clicked.connect(lambda _=False, url=source['url']: s.open_optimization_link(url))
+            note = QLabel(source['note'])
+            note.setWordWrap(True)
+            note.setStyleSheet('font-size:9px;color:#A99AAF;background:transparent')
+            row.addWidget(button, 2)
+            row.addWidget(note, 5)
+            container = QWidget()
+            container.setLayout(row)
+            s.community_links.addWidget(container)
+
 
     # ---- Dashboard
     def p_dash(s):
@@ -1558,6 +1716,7 @@ class App(QMainWindow):
         if h and hasattr(s, 'sys_details'):
             s.sys_details['cpu'].setText(h.get('cpu') or 'Não identificado')
             s.sys_details['gpu'].setText(', '.join(h.get('gpus') or []) or 'Não detectada')
+        if hasattr(s, 'optimization_cards'): s.refresh_verified_optimizations()
         if h and hasattr(s, 'dash_hero'): s.upd_dash(psutil.disk_usage(SYSDRIVE))
 
     def got_tmp(s, items): s.tmp = sum(i[2] for i in items or []); s.upd_dash(psutil.disk_usage(SYSDRIVE)) if hasattr(s, 'dash_health') else None
