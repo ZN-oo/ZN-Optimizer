@@ -38,7 +38,7 @@ def is_running(g, names):
 def analyze(hw, g):
     r = []; m = psutil.virtual_memory()
     if hw['ram_gb'] < g.get('ram_gb', 8): r.append(f"RAM total ({hw['ram_gb']} GB) abaixo do recomendado ({g.get('ram_gb', 8)} GB).")
-    if hw['vram_gb'] and hw['vram_gb'] < g.get('vram_gb', 2): r.append(f"VRAM detectada (~{hw['vram_gb']} GB) abaixo do recomendado ({g.get('vram_gb', 2)} GB). O Windows pode reportar no máximo 4 GB por esse método.")
+    # Win32_VideoController.AdapterRAM é limitado e pode subnotificar VRAM; não emitir alerta com esse dado.
     if hw['cores'] and hw['cores'] < g.get('cores', 4): r.append(f"Poucos núcleos físicos ({hw['cores']}) para este jogo.")
     if not any(d['type'] == 'SSD' for d in hw['disks']): r.append('Nenhum SSD detectado: carregamentos e travadas tendem a piorar.')
     if m.available < 2 * 2**30:
