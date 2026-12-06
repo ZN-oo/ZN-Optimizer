@@ -56,7 +56,7 @@ class WindowChromeTests(unittest.TestCase):
             self.assertEqual(window.title_bar.height(), WindowTitleBar.HEIGHT)
             self.assertIs(window.centralWidget().layout().itemAt(0).widget(), window.title_bar)
             self.assertIs(window.centralWidget().layout().itemAt(1).widget(), window.root)
-            self.assertEqual(window.title(), "ZN Optimizer")
+            self.assertEqual(window.windowTitle(), "ZN Optimizer")
             window.t.stop()
             window.close()
             window.deleteLater()
