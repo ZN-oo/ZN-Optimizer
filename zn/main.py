@@ -758,6 +758,9 @@ class App(QMainWindow):
             if s.hw:
                 ctx['cpu'] = s.hw.get('cpu')
                 ctx['gpus'] = s.hw.get('gpus', [])
+                ctx['cores'] = s.hw.get('cores')
+                ctx['disks'] = s.hw.get('disks', [])
+                ctx['tier'] = s.hw.get('tier')
                 ctx['ram_total_gb'] = round(psutil.virtual_memory().total / (1024 ** 3), 1)
             ctx['windows'] = platform.platform()
             ctx['ram_usage_percent'] = round(psutil.virtual_memory().percent, 1)
