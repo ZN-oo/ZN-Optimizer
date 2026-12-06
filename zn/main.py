@@ -25,7 +25,7 @@ QScrollArea>QWidget>QWidget {{background:transparent}}
 QLabel#windowTitleLabel {{background:transparent; color:#F4F0FA; font-size:12px; font-weight:600}}
 QPushButton#windowControl {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:15px; font-weight:500}}
 QPushButton#windowControl:hover {{background:#30263A; color:#FFFFFF}}
-QPushButton#windowClose:hover {{background:#C42B48; color:#FFFFFF}}
+QPushButton#windowControlClose {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:18px; font-weight:500}}\nQPushButton#windowControlClose:hover {{background:#C42B48; color:#FFFFFF}}
 #h1 {{font-size:25px; font-weight:800}}
 #card {{background:#121020; border:1px solid #302044; border-radius:13px; padding:12px; color:#A9A1B9}}
 QFrame#panel {{background:rgba(15,13,27,218); border:1px solid #3A2452; border-top:2px solid #C447D8; border-radius:13px}}
@@ -262,8 +262,7 @@ class WindowTitleBar(QWidget):
         layout.addWidget(s.maximize_button)
 
         s.close_button = QPushButton('×')
-        s.close_button.setObjectName('windowClose')
-        s.close_button.setProperty('class', 'windowControl')
+        s.close_button.setObjectName('windowControlClose')
         s.close_button.setToolTip('Fechar')
         s.close_button.setAccessibleName('Fechar janela')
         s.close_button.setFixedSize(s.CONTROL_WIDTH, s.HEIGHT)
