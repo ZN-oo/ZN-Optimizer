@@ -108,7 +108,7 @@ class UpdaterTests(unittest.TestCase):
     def test_application_has_updates_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn('s.p_updates, s.p_perf): s.pages.addWidget(b())', source)
+        self.assertIn('s.pages.addWidget(page_builder())', source)
         self.assertIn("add('↻', 'Atualizações', lambda: s.go(6), 6)", source)
         self.assertIn('def check_updates(s, show_errors=True):', source)
         self.assertIn("s.update_install_btn.setEnabled(True)", source)
