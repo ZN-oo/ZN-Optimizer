@@ -145,23 +145,28 @@ def is_price_query(question: str) -> bool:
 
 
 def product_query_from_question(question: str) -> str:
-    """Remove common question prefixes without guessing the exact component/model."""
+    """Remove question wording while keeping the exact component/model tokens."""
     q = re.sub(r"\s+", " ", (question or "")).strip()
     prefixes = (
         r"^(?:por favor[, ]*)?(?:qual|quais)\s+(?:é|e|são|sao)\s+",
         r"^quanto\s+(?:custa|está|esta)\s+",
         r"^(?:onde\s+(?:comprar|acho|encontro)\s+)",
-        r"^(?:pesquise|pesquisar|compare|comparar)\s+(?:o\s+)?(?:preço|preco|preços|precos)\s+(?:de\s+)?",
+        r"^(?:pesquise|pesquisar|pesquisa|procure|procurar|compare|comparar)\s+(?:o\s+)?(?:preço|preco|preços|precos)\s+(?:de\s+)?",
         r"^(?:qual\s+(?:é|e)\s+)?(?:o\s+)?(?:mais\s+barato|mais\s+barata|menor\s+preço|menor\s+preco)\s+(?:de\s+)?",
     )
     for pattern in prefixes:
         q = re.sub(pattern, "", q, flags=re.IGNORECASE).strip()
+
     q = re.sub(r"^(?:pesquise|pesquisar|pesquisa|procure|procurar|compare|comparar)\s+", "", q, flags=re.IGNORECASE)
-    q = re.sub(
-        r"\b(?:está|esta|hoje|atualmente|agora|no brasil|no mercado|mais barato|mais barata|mais caro|mais cara|onde comprar|menor preço|menor preco|maior preço|maior preco|preço encontrado|preco encontrado|ofertas encontradas)\\b",
-        " ", q, flags=re.IGNORECASE,
+    noise = (
+        r"\b(?:menor|maior|mais\s+barato|mais\s+barata|mais\s+caro|mais\s+cara)\b",
+        r"\b(?:preço|preco|preços|precos|valor|valores|oferta|ofertas)\b",
+        r"\b(?:encontrado|encontrada|encontrados|encontradas|hoje|atualmente|agora|no\s+brasil|no\s+mercado)\b",
+        r"\b(?:onde\s+comprar|onde\s+acho|onde\s+encontro)\b",
+        r"\b(?:e|de|do|da|dos|das|para|o|a)\b",
     )
-    q = re.sub(r"\b(?:o|a|dos|das|de|do|da|para)\s+(?=RTX|GTX|RX|Ryzen|Core|GeForce|Radeon)", "", q, flags=re.IGNORECASE)
+    for pattern in noise:
+        q = re.sub(pattern, " ", q, flags=re.IGNORECASE)
     q = re.sub(r"\s+", " ", q).strip(" ?!.,;:")
     return q or (question or "").strip()
 
