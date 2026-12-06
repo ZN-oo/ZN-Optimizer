@@ -1,0 +1,183 @@
+name: Automated build and publish ZN Optimizer
+
+on:
+  # A criação deste workflow na branch main dispara a primeira publicação.
+  # Releases futuras são construídas ao enviar uma tag vX.Y.Z.
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - ".github/workflows/publish-release.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão a publicar (ex.: 1.2.0)"
+        required: true
+        default: "1.2.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Testar, compilar instalador e publicar Release
+    runs-on: windows-latest
+    steps:
+      - name: Baixar o código sem Git (compatível com repositório SHA-256)
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_TYPE -eq "tag") {
+            $sourceRef = "refs/tags/$env:REF_NAME"
+          } else {
+            $sourceRef = "refs/heads/main"
+          }
+          $archiveUrl = "https://github.com/ZN-oo/ZN-Optimizer/archive/$sourceRef.zip"
+          $zipPath = Join-Path $env:RUNNER_TEMP "zn-source.zip"
+          $extractPath = Join-Path $env:RUNNER_TEMP "zn-source"
+          Invoke-WebRequest -Uri $archiveUrl -OutFile $zipPath
+          if (-not (Test-Path $zipPath)) { throw "Não foi possível baixar o código-fonte." }
+          Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+          $sourceFolder = Get-ChildItem $extractPath -Directory | Select-Object -First 1
+          if (-not $sourceFolder) { throw "O ZIP do código-fonte está vazio." }
+          Copy-Item -Path (Join-Path $sourceFolder.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE "zn/main.py"))) {
+            throw "A pasta zn/main.py não foi encontrada após extrair o código."
+          }
+
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: zn/requirements.txt
+
+      - name: Validar versão
+        id: version
+        shell: pwsh
+        working-directory: zn
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            $version = $env:INPUT_VERSION.Trim()
+            if ($version -notmatch '^\d+\.\d+\.\d+$') {
+              throw "Informe a versão no formato X.Y.Z, por exemplo 1.2.0."
+            }
+            $tag = "v$version"
+          } elseif ($env:REF_TYPE -eq "tag") {
+            $tag = $env:REF_NAME
+            $version = $tag -replace '^v', ''
+            if ($version -notmatch '^\d+\.\d+\.\d+$') {
+              throw "A tag deve seguir o formato vX.Y.Z."
+            }
+          } else {
+            $updater = Get-Content "core/updater.py" -Raw
+            $match = [regex]::Match($updater, 'APP_VERSION\s*=\s*"([^"]+)"')
+            if (-not $match.Success) { throw "Não consegui ler APP_VERSION em core/updater.py." }
+            $version = $match.Groups[1].Value
+            $tag = "v$version"
+          }
+
+          $updaterVersion = [regex]::Match((Get-Content "core/updater.py" -Raw), 'APP_VERSION\s*=\s*"([^"]+)"').Groups[1].Value
+          $installerVersion = [regex]::Match((Get-Content "installer/ZN_Optimizer.iss" -Raw), '#define\s+MyAppVersion\s+"([^"]+)"').Groups[1].Value
+          if ($version -ne $updaterVersion -or $version -ne $installerVersion) {
+            throw "Versão divergente: solicitada=$version, atualizador=$updaterVersion, instalador=$installerVersion."
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Preparando ZN Optimizer $version ($tag)."
+
+      - name: Instalar dependências e executar testes
+        shell: pwsh
+        working-directory: zn
+        run: |
+          python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install -r requirements.txt pyinstaller
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p "test_*.py" -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verificar Inno Setup 6 no runner Windows
+        shell: pwsh
+        run: |
+          $candidates = @(
+            (Join-Path ([Environment]::GetEnvironmentVariable("ProgramFiles(x86)")) "Inno Setup 6\ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup 6 não está disponível no runner Windows." }
+          Write-Host "Inno Setup encontrado: $iscc"
+
+      - name: Compilar aplicativo e instalador
+        shell: pwsh
+        working-directory: zn
+        run: |
+          python -m PyInstaller --noconfirm --clean --noconsole --onefile --name "ZN Optimizer" --add-data "data;data" --add-data "assets;assets" --icon "assets\zn_optimizer.ico" main.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $programFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+          $isccCandidates = @(
+            (Join-Path $programFilesX86 "Inno Setup 6\ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe não foi encontrado após instalar o Inno Setup 6." }
+
+          & $iscc "installer\ZN_Optimizer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $installer = Get-ChildItem "dist\installer\ZN_Optimizer_Setup_*.exe" |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $installer) { throw "O instalador Setup.exe não foi criado." }
+
+          $expectedName = "ZN_Optimizer_Setup_${{ steps.version.outputs.version }}.exe"
+          if ($installer.Name -ne $expectedName) {
+            throw "Nome inesperado do instalador: $($installer.Name); esperado: $expectedName."
+          }
+
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksumPath = Join-Path $installer.DirectoryName "SHA256SUMS.txt"
+          [System.IO.File]::WriteAllText(
+            $checksumPath,
+            "$hash  $($installer.Name)" + [Environment]::NewLine,
+            [System.Text.Encoding]::ASCII
+          )
+
+          Write-Host "Instalador: $($installer.FullName)"
+          Write-Host "SHA-256: $hash"
+          Get-Item $installer.FullName, $checksumPath | Format-Table Name, Length
+
+      - name: Publicar Release e anexar instalador + checksum
+        shell: pwsh
+        working-directory: zn
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $installer = "dist/installer/ZN_Optimizer_Setup_$env:RELEASE_VERSION.exe"
+          $checksum = "dist/installer/SHA256SUMS.txt"
+          if (-not (Test-Path $installer) -or -not (Test-Path $checksum)) {
+            throw "Os arquivos de publicação não foram encontrados."
+          }
+
+          gh release view $env:RELEASE_TAG --repo $env:REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG $installer $checksum --repo $env:REPOSITORY --clobber
+          } else {
+            gh release create $env:RELEASE_TAG $installer $checksum --repo $env:REPOSITORY --target main --title "ZN Optimizer $env:RELEASE_VERSION" --notes "Nova versão do ZN Optimizer. O instalador é validado pelo SHA-256 publicado em SHA256SUMS.txt."
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Release $env:RELEASE_TAG publicada com sucesso."
