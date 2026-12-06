@@ -268,3 +268,26 @@ try {{
     }}
     exit 1
 }}
+"""
+    script.write_text(content, encoding="utf-8-sig")
+    flags = (
+        getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    )
+    subprocess.Popen(
+        [
+            "powershell.exe",
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-File",
+            str(script),
+        ],
+        cwd=str(script.parent),
+        creationflags=flags,
+        close_fds=True,
+    )
