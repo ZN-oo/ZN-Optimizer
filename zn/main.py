@@ -18,7 +18,7 @@ QWidget#mainArea, QStackedWidget, QStackedWidget>QWidget {{background:transparen
 QScrollArea {{background:transparent;border:none}}
 QScrollArea::viewport {{background:transparent}}
 QScrollArea>QWidget>QWidget {{background:transparent}}
-#side {{background:#08070D; border-right:1px solid #3B1028}}
+#side {{background:#0A0910; border-right:1px solid #31152A}}
 #brandHeader {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #10050B,stop:.48 #210710,stop:1 #0A0712); border-bottom:1px solid #7A183D}}
 #appFooter {{background:#08060C; border-top:1px solid #71153A}}
 #windowShell {{background:#070509}}
@@ -30,7 +30,7 @@ QPushButton#windowControlClose {{background:transparent; border:0; border-radius
 QPushButton#windowControlClose:hover {{background:#C51D42; color:#FFFFFF}}
 #h1 {{font-size:25px; font-weight:900; color:#FFFFFF}}
 #card {{background:#0D0A12; border:1px solid #3A1836; border-radius:15px; padding:12px; color:#B7A8BA}}
-QFrame#panel {{background:rgba(10,8,14,242); border:1px solid #512044; border-top:2px solid #BF27D8; border-radius:15px}}
+QFrame#panel {{background:rgba(10,8,14,238); border:1px solid #45203D; border-top:1px solid #9B235E; border-radius:13px}}
 #panel QLabel {{background:transparent}}
 QFrame#topMetric {{background:rgba(21,8,24,225); border:1px solid #72215D; border-radius:13px}}
 QLabel#metricCaption {{background:transparent; color:#D5B9D9; font-size:10px; font-weight:700}}
@@ -38,9 +38,9 @@ QLabel#metricValue {{background:transparent; color:#FFFFFF; font-size:22px; font
 QPushButton {{background:#17101A; border:1px solid #5A2453; border-radius:10px; padding:9px 14px}}
 QPushButton:hover {{background:#30102B; border-color:#E23F83}}
 QPushButton:pressed {{background:#4A1238}}
-#nav {{border:1px solid transparent; text-align:left; padding:12px 14px; color:#C5B9CA; background:transparent; font-size:14px; margin:3px 7px; border-radius:10px}}
+#nav {{border:1px solid transparent; text-align:left; padding:9px 12px; color:#BEB4C5; background:transparent; font-size:12px; margin:2px 5px; border-radius:9px}}
 #nav:hover {{color:#FFFFFF; background:rgba(180,25,75,55); border:1px solid #612045}}
-#nav:checked {{color:#FFFFFF; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #C31C45,stop:1 #672090); border:1px solid #E14189; font-weight:800}}
+#nav:checked {{color:#FFFFFF; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #BA123C,stop:1 #8621CB); border:1px solid #D72A7A; font-weight:800}}
 #cta {{background:{GRAD}; border:none; font-weight:900; padding:14px; font-size:14px; border-radius:12px}}
 #ctaR {{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #A81739,stop:1 #4B174A); border:1px solid #EF4168; border-radius:12px}}
 #ctaP {{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #4B175A,stop:1 #8D20A9); border:1px solid #D54BE6; border-radius:12px}}
@@ -363,76 +363,6 @@ class App(QMainWindow):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        header = QFrame()
-        header.setObjectName('brandHeader')
-        header.setFixedHeight(174)
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(20, 10, 20, 10)
-        header_layout.setSpacing(14)
-
-        brand_mark = QLabel()
-        brand_mark.setFixedSize(126, 126)
-        brand_mark.setAlignment(Qt.AlignCenter)
-        brand_mark.setStyleSheet('background:#160713;border:1px solid #852044;border-radius:16px;padding:3px;')
-        brand_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_icon.png')))
-        if brand_pixmap.isNull():
-            brand_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
-        if not brand_pixmap.isNull():
-            brand_mark.setPixmap(brand_pixmap.scaled(118, 118, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        else:
-            brand_mark.setText('ZN')
-        header_layout.addWidget(brand_mark)
-
-        wordmark = QLabel('<span style="font-size:48px;font-weight:1000;font-style:italic;color:#F32135">ZN</span><br><span style="font-size:18px;font-weight:900;font-style:italic;letter-spacing:2px;color:#F4EAF3">OPTIMIZER</span>')
-        wordmark.setTextFormat(Qt.RichText)
-        wordmark.setMinimumWidth(155)
-        wordmark.setStyleSheet('background:transparent;border:0;')
-        header_layout.addWidget(wordmark)
-
-        divider = QFrame()
-        divider.setFrameShape(QFrame.VLine)
-        divider.setStyleSheet('color:#71304D;')
-        header_layout.addWidget(divider)
-
-        welcome = QVBoxLayout()
-        welcome.setSpacing(5)
-        welcome_title = QLabel('Welcome to ZN Optimizer')
-        welcome_title.setStyleSheet('font-size:25px;font-weight:900;color:#FFFFFF;background:transparent;')
-        welcome_sub = QLabel('Seu otimizador premium para PC')
-        welcome_sub.setStyleSheet('font-size:15px;color:#D2C3D3;background:transparent;')
-        welcome.addWidget(welcome_title)
-        welcome.addWidget(welcome_sub)
-        header_layout.addLayout(welcome, 1)
-
-        header_art = QLabel()
-        header_art.setFixedSize(150, 150)
-        header_art.setAlignment(Qt.AlignCenter)
-        header_art.setStyleSheet('background:transparent;border:0;')
-        header_art_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
-        if not header_art_pixmap.isNull():
-            header_art.setPixmap(header_art_pixmap.scaled(144, 144, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        header_layout.addWidget(header_art)
-
-        def top_metric(caption, initial, symbol):
-            box = QFrame()
-            box.setObjectName('topMetric')
-            box.setFixedSize(112, 72)
-            bx = QVBoxLayout(box)
-            bx.setContentsMargins(10, 8, 10, 7)
-            bx.setSpacing(4)
-            a = QLabel(f'{symbol}  {caption}')
-            a.setObjectName('metricCaption')
-            b = QLabel(initial)
-            b.setObjectName('metricValue')
-            bx.addWidget(a)
-            bx.addWidget(b)
-            header_layout.addWidget(box)
-            return b
-
-        s.top_cpu = top_metric('CPU', '—', '▥')
-        s.top_uptime = top_metric('UPTIME', '—', '◷')
-        s.top_ram = top_metric('RAM', '—', '▤')
-        root_layout.addWidget(header)
 
         body = QWidget()
         body_layout = QHBoxLayout(body)
@@ -441,19 +371,27 @@ class App(QMainWindow):
 
         side = QWidget()
         side.setObjectName('side')
-        side.setFixedWidth(238)
+        side.setFixedWidth(258)
         sl = QVBoxLayout(side)
-        sl.setContentsMargins(8, 15, 8, 12)
-        sl.setSpacing(3)
+        sl.setContentsMargins(9, 12, 9, 12)
+        sl.setSpacing(4)
 
-        nav_caption = QLabel('MENU PRINCIPAL')
-        nav_caption.setStyleSheet('color:#8B718B;font-size:9px;font-weight:900;letter-spacing:2px;padding:7px 14px 3px;background:transparent;')
-        sl.addWidget(nav_caption)
+        brand = QLabel('<span style="font-size:40px;font-weight:1000;font-style:italic;color:#F32155">ZN</span> <span style="font-size:12px;font-weight:900;font-style:italic;color:#F6EDF6;letter-spacing:1px">OPTIMIZER</span>')
+        brand.setTextFormat(Qt.RichText)
+        brand.setMinimumHeight(57)
+        brand.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
+        brand.setStyleSheet('background:transparent;padding-left:5px;')
+        sl.addWidget(brand)
+
+        brand_line = QFrame()
+        brand_line.setFixedHeight(1)
+        brand_line.setStyleSheet('background:#3B1832;border:0;')
+        sl.addWidget(brand_line)
 
         nav_content = QWidget()
         nav_layout = QVBoxLayout(nav_content)
-        nav_layout.setContentsMargins(0, 2, 0, 2)
-        nav_layout.setSpacing(3)
+        nav_layout.setContentsMargins(0, 5, 0, 5)
+        nav_layout.setSpacing(2)
         nav_scroll = QScrollArea()
         nav_scroll.setObjectName('sideNavScroll')
         nav_scroll.setWidgetResizable(True)
@@ -474,13 +412,13 @@ class App(QMainWindow):
 
         def section(text):
             label = QLabel(text.upper())
-            label.setStyleSheet('color:#8B718B;font-size:9px;font-weight:900;letter-spacing:2px;padding:12px 13px 3px;background:transparent;')
+            label.setStyleSheet('color:#806D83;font-size:9px;font-weight:900;letter-spacing:1.8px;padding:11px 12px 3px;background:transparent;')
             nav_layout.addWidget(label)
 
         def add(icon, name, fn, page=None):
             btn = QPushButton(f'{icon}   {name}')
             btn.setObjectName('nav')
-            btn.setMinimumHeight(45)
+            btn.setMinimumHeight(39)
             btn.setCursor(Qt.PointingHandCursor)
             nav_layout.addWidget(btn)
             if page is not None:
@@ -489,37 +427,42 @@ class App(QMainWindow):
             btn.clicked.connect(lambda _=False, f=fn: f())
 
         section('Principal')
-        add('⌂', 'Início', lambda: s.go(0), 0)
-        add('⚡', 'Otimização', s.smart)
-        add('▧', 'Limpeza', lambda: s.go(1), 1)
+        add('⌂', 'Dashboard', lambda: s.go(0), 0)
+        add('🚀', 'Otimização Inteligente', s.smart)
+        add('🧹', 'Limpeza', lambda: s.go(1), 1)
 
-        section('Jogos e desempenho')
+        section('Jogos')
         add('🎮', 'Game Booster', lambda: s.go(2), 2)
-        add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True))
-        add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True))
-        add('⚡', 'Laboratório FPS', lambda: s.go(7), 7)
+        add('🔺', 'FiveM Optimizer', lambda: s.open_game('FiveM', True))
+        add('🔥', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True))
+
+        section('Monitoramento')
+        add('📊', 'Hardware Monitor', lambda: s.go(7), 7)
+        add('▦', 'Processos', lambda: s.go(3), 3)
+
+        section('Personalização')
+        add('🖼', 'Papel de parede', lambda: s.go(4), 4)
+
+        section('Inteligência artificial')
+        add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
+        add('◈', 'ZN PC Market AI', lambda: s.go(8), 8)
 
         section('Sistema')
-        add('▦', 'Processos', lambda: s.go(3), 3)
-        add('◉', 'Papel de parede', lambda: s.go(4), 4)
-
-        section('Suporte')
-        add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
         add('↻', 'Atualizações', lambda: s.go(6), 6)
-
-        section('Inteligência e compras')
-        add('◈', 'ZN PC Market AI', lambda: s.go(8), 8)
 
         nav_layout.addStretch()
         s.nav.button(0).setChecked(True)
 
         rd = QPushButton('↻  Redetectar hardware')
         rd.setObjectName('nav')
-        rd.setMinimumHeight(42)
+        rd.setMinimumHeight(39)
         rd.clicked.connect(lambda: s.run(hardware.detect, s.set_hw))
         sl.addWidget(rd)
-        body_layout.addWidget(side)
 
+        version_label = QLabel(f'ZN Optimizer v{updater.APP_VERSION}')
+        version_label.setStyleSheet('color:#8C7A91;font-size:9px;padding:5px 12px;background:transparent;')
+        sl.addWidget(version_label)
+        body_layout.addWidget(side)
         main_area = QWidget()
         main_area.setObjectName('mainArea')
         main_area.setAttribute(Qt.WA_TranslucentBackground, True)
@@ -531,22 +474,6 @@ class App(QMainWindow):
         body_layout.addWidget(main_area, 1)
         root_layout.addWidget(body, 1)
 
-        footer = QFrame()
-        footer.setObjectName('appFooter')
-        footer.setFixedHeight(34)
-        footer_layout = QHBoxLayout(footer)
-        footer_layout.setContentsMargins(18, 0, 18, 0)
-        status_dot = QLabel('●')
-        status_dot.setStyleSheet('font-size:16px;color:#27E77A;background:transparent;')
-        footer_layout.addWidget(status_dot)
-        footer_version = QLabel(f'ZN Optimizer v{updater.APP_VERSION}')
-        footer_version.setStyleSheet('font-size:11px;color:#DED3E1;background:transparent;')
-        footer_layout.addWidget(footer_version)
-        footer_layout.addStretch()
-        footer_credit = QLabel('<span style="color:#BCA8C0">Desenvolvido por </span><b style="color:#E53C91">ZN</b>  ♛')
-        footer_credit.setStyleSheet('background:transparent;')
-        footer_layout.addWidget(footer_credit)
-        root_layout.addWidget(footer)
         s.run(cleaner.scan, s.got_tmp)
         if s.hw: s.set_hw(s.hw)
         else: s.run(hardware.detect, s.set_hw)
@@ -1457,7 +1384,7 @@ class App(QMainWindow):
     def p_dash(s):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}')
         scroll.viewport().setAutoFillBackground(False)
 
@@ -1465,145 +1392,164 @@ class App(QMainWindow):
         w.setAttribute(Qt.WA_TranslucentBackground, True)
         w.setStyleSheet('background:transparent;')
         v = QVBoxLayout(w)
-        v.setContentsMargins(20, 17, 20, 18)
-        v.setSpacing(15)
+        v.setContentsMargins(17, 15, 17, 16)
+        v.setSpacing(12)
 
-        heading = QVBoxLayout()
-        heading.setSpacing(3)
-        title = QLabel('INÍCIO')
-        title.setObjectName('h1')
-        subtitle = QLabel('Tudo o que você precisa para acompanhar e cuidar do seu PC.')
-        subtitle.setStyleSheet('font-size:12px;color:#B9AABD;background:transparent;')
-        heading.addWidget(title)
-        heading.addWidget(subtitle)
-        v.addLayout(heading)
+        # Banner principal no mesmo estilo da referência.
+        s.dash_hero = Hero()
+        s.dash_hero.setFixedHeight(176)
+        s.dash_hero.setMinimumWidth(650)
+        v.addWidget(s.dash_hero)
 
-        hero_row = QHBoxLayout()
-        hero_row.setSpacing(14)
-        artwork = BannerArt(resource_path(os.path.join('assets', 'zn_optimizer_banner.png')))
-        hero_row.addWidget(artwork, 3)
+        # Saúde geral à esquerda e cartões compactos de telemetria à direita.
+        metrics_row = QHBoxLayout()
+        metrics_row.setSpacing(11)
 
-        status = QFrame()
-        status.setObjectName('panel')
-        status.setMinimumWidth(300)
-        status.setMaximumWidth(390)
-        status_layout = QVBoxLayout(status)
-        status_layout.setContentsMargins(20, 18, 20, 18)
-        status_layout.setSpacing(10)
+        health_panel = QFrame()
+        health_panel.setObjectName('panel')
+        health_panel.setMinimumWidth(215)
+        health_panel.setMaximumWidth(255)
+        health_layout = QVBoxLayout(health_panel)
+        health_layout.setContentsMargins(8, 8, 8, 8)
+        health_layout.setSpacing(2)
+        s.dash_health = Gauge(span=270, start=225, cap='Saúde do PC')
+        s.dash_health.setMinimumSize(190, 225)
+        s.dash_health.setMaximumHeight(245)
+        health_layout.addWidget(s.dash_health, 1)
+        s.dash_health_note = QLabel('Indicador estimado com base em CPU, RAM, disco e armazenamento.')
+        s.dash_health_note.setWordWrap(True)
+        s.dash_health_note.setAlignment(Qt.AlignCenter)
+        s.dash_health_note.setStyleSheet('font-size:9px;color:#A99AAF;background:transparent;padding:0 5px 5px;')
+        health_layout.addWidget(s.dash_health_note)
+        metrics_row.addWidget(health_panel, 1)
 
-        status_top = QHBoxLayout()
-        status_icon = QLabel('✓')
-        status_icon.setStyleSheet('font-size:52px;font-weight:900;color:#2EEA78;background:transparent;')
-        status_top.addWidget(status_icon)
-        status_text = QVBoxLayout()
-        status_title = QLabel('Monitoramento ativo')
-        status_title.setStyleSheet('font-size:20px;font-weight:900;color:#35E980;background:transparent;')
-        status_desc = QLabel('Acompanhe seu PC e escolha os ajustes que deseja aplicar.')
-        status_desc.setWordWrap(True)
-        status_desc.setStyleSheet('font-size:12px;color:#E6DAE7;background:transparent;')
-        status_text.addWidget(status_title)
-        status_text.addWidget(status_desc)
-        status_top.addLayout(status_text, 1)
-        status_layout.addLayout(status_top)
-        status_layout.addStretch(1)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(9)
+        grid.setVerticalSpacing(9)
+        for col in range(5):
+            grid.setColumnStretch(col, 1)
 
-        optimize_btn = QPushButton('🚀   Otimizar Agora')
-        optimize_btn.setObjectName('cta')
-        optimize_btn.setMinimumHeight(62)
-        optimize_btn.setCursor(Qt.PointingHandCursor)
-        optimize_btn.clicked.connect(s.smart)
-        status_layout.addWidget(optimize_btn)
-        hero_row.addWidget(status, 2)
-        v.addLayout(hero_row)
+        s.dash_cpu = Tile('CPU', '▥', True, 100)
+        s.dash_gpu = Tile('GPU', '▤', True, 100)
+        s.dash_ram = Tile('RAM', '🧩', True, 100)
+        s.dash_disk = Tile('Disco (C:)', '▰', True, 100)
+        s.dash_games = Tile('Jogos na biblioteca', '🎮', False)
+        s.dash_cpu_temp = Tile('Temp. da CPU', '🌡', False)
+        s.dash_gpu_temp = Tile('Temp. da GPU', '🌡', False)
+        s.dash_network = Tile('Internet', '▥', True, 200)
+        s.dash_temp_files = Tile('Arquivos temp.', '🧹', False)
 
-        quick_title = QLabel('ATALHOS RÁPIDOS')
-        quick_title.setStyleSheet('font-size:12px;font-weight:900;letter-spacing:2px;color:#DCC5E0;background:transparent;')
-        v.addWidget(quick_title)
+        for tile in (s.dash_cpu, s.dash_gpu, s.dash_ram, s.dash_disk, s.dash_games,
+                     s.dash_cpu_temp, s.dash_gpu_temp, s.dash_network, s.dash_temp_files):
+            tile.setMinimumHeight(126)
+            tile.setMinimumWidth(112)
 
-        quick_row = QHBoxLayout()
-        quick_row.setSpacing(12)
+        grid.addWidget(s.dash_cpu, 0, 0)
+        grid.addWidget(s.dash_gpu, 0, 1)
+        grid.addWidget(s.dash_ram, 0, 2)
+        grid.addWidget(s.dash_disk, 0, 3)
+        grid.addWidget(s.dash_games, 0, 4)
+        grid.addWidget(s.dash_cpu_temp, 1, 0)
+        grid.addWidget(s.dash_gpu_temp, 1, 1)
+        grid.addWidget(s.dash_network, 1, 2, 1, 2)
+        grid.addWidget(s.dash_temp_files, 1, 4)
+        metrics_row.addLayout(grid, 5)
+        v.addLayout(metrics_row)
 
-        def quick_action(title_text, description, symbol, callback):
-            button = QPushButton()
-            button.setObjectName('quickTile')
-            button.setMinimumHeight(138)
+        # Ações principais em botões grandes.
+        actions = QHBoxLayout()
+        actions.setSpacing(11)
+        optimize = bigbtn('OTIMIZAR MEU PC', 'Análise completa e recomendações', '🚀', 'cta', s.smart)
+        optimize.setMinimumHeight(92)
+        optimize.setMinimumWidth(280)
+        game = bigbtn('GAME BOOSTER', 'Potencialize seus jogos', '🎮', 'ctaP', lambda: s.go(2))
+        game.setMinimumHeight(92)
+        game.setMinimumWidth(240)
+        actions.addWidget(optimize, 3)
+        actions.addWidget(game, 2)
+        v.addLayout(actions)
+
+        # Rodapé visual: espaço em disco, histórico de CPU e jogos favoritos.
+        bottom = QHBoxLayout()
+        bottom.setSpacing(11)
+
+        disk_panel = QFrame()
+        disk_panel.setObjectName('panel')
+        disk_layout = QVBoxLayout(disk_panel)
+        disk_layout.setContentsMargins(12, 9, 12, 8)
+        disk_title = QLabel('ESPAÇO EM DISCO')
+        disk_title.setStyleSheet('font-size:11px;font-weight:900;color:#EDE3F1;background:transparent;')
+        disk_layout.addWidget(disk_title)
+        disk_detail = QHBoxLayout()
+        s.dash_disk_gauge = Gauge(span=300, start=210, cap='')
+        s.dash_disk_gauge.setFixedSize(145, 125)
+        disk_detail.addWidget(s.dash_disk_gauge)
+        s.dash_disk_text = QLabel('Usado: —\nLivre: —')
+        s.dash_disk_text.setStyleSheet('font-size:10px;color:#D4C6D8;background:transparent;')
+        s.dash_disk_text.setWordWrap(True)
+        disk_detail.addWidget(s.dash_disk_text, 1)
+        disk_layout.addLayout(disk_detail, 1)
+        bottom.addWidget(disk_panel, 2)
+
+        cpu_panel = QFrame()
+        cpu_panel.setObjectName('panel')
+        cpu_layout = QVBoxLayout(cpu_panel)
+        cpu_layout.setContentsMargins(12, 9, 12, 8)
+        cpu_title = QLabel('ATIVIDADE DA CPU · TEMPO REAL')
+        cpu_title.setStyleSheet('font-size:11px;font-weight:900;color:#EDE3F1;background:transparent;')
+        cpu_layout.addWidget(cpu_title)
+        s.dash_bars = Bars()
+        s.dash_bars.setMinimumHeight(100)
+        s.dash_bars.setMaximumHeight(135)
+        cpu_layout.addWidget(s.dash_bars, 1)
+        s.dash_cpu_caption = QLabel('Amostras recentes · atualização a cada segundo')
+        s.dash_cpu_caption.setStyleSheet('font-size:9px;color:#A99AAF;background:transparent;')
+        cpu_layout.addWidget(s.dash_cpu_caption)
+        bottom.addWidget(cpu_panel, 3)
+
+        favorites_panel = QFrame()
+        favorites_panel.setObjectName('panel')
+        favorites_layout = QVBoxLayout(favorites_panel)
+        favorites_layout.setContentsMargins(12, 9, 12, 8)
+        favorites_heading = QHBoxLayout()
+        favorites_title = QLabel('SEUS JOGOS FAVORITOS')
+        favorites_title.setStyleSheet('font-size:11px;font-weight:900;color:#EDE3F1;background:transparent;')
+        favorites_heading.addWidget(favorites_title)
+        favorites_heading.addStretch()
+        view_all = QPushButton('Ver todos →')
+        view_all.setFlat(True)
+        view_all.setStyleSheet('color:#D64BEA;background:transparent;border:0;padding:2px 4px;font-size:10px;')
+        view_all.clicked.connect(lambda: s.go(2))
+        favorites_heading.addWidget(view_all)
+        favorites_layout.addLayout(favorites_heading)
+        favorite_row = QHBoxLayout()
+        favorite_row.setSpacing(6)
+        s.dash_favorite_buttons = []
+        state_favorites = load('state.json', {}).get('favorite_games', [])
+        available_games = {game.get('name') for game in s.lib if game.get('name')}
+        favorite_names = [name for name in state_favorites if name in available_games]
+        if not favorite_names:
+            preferred = ('FiveM', 'Free Fire (emulador)', 'GTA V', 'Valorant', 'Roblox')
+            favorite_names = [name for name in preferred if name in available_games]
+        if not favorite_names:
+            favorite_names = sorted(available_games)[:5]
+        favorites_title.setText('SEUS JOGOS FAVORITOS' if state_favorites else 'JOGOS EM DESTAQUE')
+        favorites = [(name, FAV.get(name, (name[:2].upper(), name))[0]) for name in favorite_names[:5]]
+        for name, mark in favorites:
+            button = QPushButton(f'{mark}\n{name}')
+            button.setObjectName('fav')
+            button.setMinimumHeight(75)
+            button.setMinimumWidth(58)
             button.setCursor(Qt.PointingHandCursor)
-            button.clicked.connect(callback)
-            layout = QVBoxLayout(button)
-            layout.setContentsMargins(10, 11, 10, 10)
-            layout.setSpacing(5)
-            icon = QLabel(symbol)
-            icon.setAlignment(Qt.AlignCenter)
-            icon.setStyleSheet('font-size:34px;color:#C53BEE;background:transparent;')
-            label = QLabel(title_text)
-            label.setAlignment(Qt.AlignCenter)
-            label.setWordWrap(True)
-            label.setStyleSheet('font-size:15px;font-weight:800;color:#FFFFFF;background:transparent;')
-            detail = QLabel(description)
-            detail.setAlignment(Qt.AlignCenter)
-            detail.setWordWrap(True)
-            detail.setStyleSheet('font-size:10px;color:#AFA0B8;background:transparent;')
-            for item in (icon, label, detail):
-                item.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-                layout.addWidget(item)
-            return button
+            button.setStyleSheet('QPushButton#fav{font-size:10px;color:#EDE5F1;background:#17101C;border:1px solid #482044;border-radius:10px;padding:5px;} QPushButton#fav:hover{background:#32102D;border:1px solid #D62C8B;}')
+            button.clicked.connect(lambda _=False, game_name=name: s.open_game(game_name, game_name in ('FiveM', 'Free Fire (emulador)')))
+            favorite_row.addWidget(button, 1)
+            s.dash_favorite_buttons.append(button)
+        favorites_layout.addLayout(favorite_row)
+        bottom.addWidget(favorites_panel, 4)
 
-        quick_row.addWidget(quick_action('Acelere seu PC', 'Análise e ajustes recomendados', 'ϟ', s.smart), 1)
-        quick_row.addWidget(quick_action('Limpe arquivos', 'Revise temporários antes de remover', '✦', lambda: (s.go(1), s.scan())), 1)
-        quick_row.addWidget(quick_action('Melhore seus jogos', 'Perfis para seus jogos favoritos', '🎮', lambda: s.go(2)), 1)
-        quick_row.addWidget(quick_action('Mais FPS', 'Encontre gargalos do seu PC', '⚡', lambda: s.go(7)), 1)
-        v.addLayout(quick_row)
-
-        summary_title = QLabel('VISÃO GERAL DO PC')
-        summary_title.setStyleSheet('font-size:12px;font-weight:900;letter-spacing:2px;color:#DCC5E0;background:transparent;')
-        v.addWidget(summary_title)
-
-        stats = QGridLayout()
-        stats.setHorizontalSpacing(12)
-        stats.setVerticalSpacing(10)
-
-        def summary(title_text, value, detail, symbol, accent):
-            frame = QFrame()
-            frame.setObjectName('panel')
-            frame.setMinimumHeight(105)
-            box = QVBoxLayout(frame)
-            box.setContentsMargins(14, 10, 14, 10)
-            box.setSpacing(4)
-            head = QHBoxLayout()
-            name = QLabel(title_text.upper())
-            name.setStyleSheet('font-size:10px;font-weight:800;letter-spacing:1px;color:#BCA9C2;background:transparent;')
-            icon = QLabel(symbol)
-            icon.setStyleSheet(f'font-size:18px;color:{accent};background:transparent;')
-            head.addWidget(name)
-            head.addStretch()
-            head.addWidget(icon)
-            box.addLayout(head)
-            val = QLabel(value)
-            val.setStyleSheet(f'font-size:24px;font-weight:900;color:{accent};background:transparent;')
-            box.addWidget(val)
-            sub = QLabel(detail)
-            sub.setStyleSheet('font-size:10px;color:#A99AAE;background:transparent;')
-            sub.setWordWrap(True)
-            box.addWidget(sub)
-            return frame, val, sub
-
-        cards = [
-            summary('RAM livre', '—', 'Memória disponível', '▣', '#ED367A'),
-            summary('Uptime', '—', 'Desde a inicialização', '◷', '#C34BEA'),
-            summary('Memória', '—', 'Uso atual da memória', '▤', '#E64B9C'),
-            summary('Armazenamento', '—', 'Unidade do sistema', '▰', '#A83CE2')
-        ]
-        s.sum_vals = [x[1] for x in cards]
-        s.sum_subs = [x[2] for x in cards]
-        for i, (frame, _, _) in enumerate(cards):
-            stats.addWidget(frame, 0, i)
-        v.addLayout(stats)
-
-        note = QLabel('Os ajustes são apresentados para revisão. O ZN só aplica alterações quando você confirma.')
-        note.setWordWrap(True)
-        note.setStyleSheet('font-size:10px;color:#AFA0B8;padding:4px 2px;background:transparent;')
-        v.addWidget(note)
-
+        v.addLayout(bottom)
+        v.addStretch(1)
         scroll.setWidget(w)
         return scroll
 
@@ -1612,8 +1558,9 @@ class App(QMainWindow):
         if h and hasattr(s, 'sys_details'):
             s.sys_details['cpu'].setText(h.get('cpu') or 'Não identificado')
             s.sys_details['gpu'].setText(', '.join(h.get('gpus') or []) or 'Não detectada')
+        if h and hasattr(s, 'dash_hero'): s.upd_dash(psutil.disk_usage(SYSDRIVE))
 
-    def got_tmp(s, items): s.tmp = sum(i[2] for i in items or [])
+    def got_tmp(s, items): s.tmp = sum(i[2] for i in items or []); s.upd_dash(psutil.disk_usage(SYSDRIVE)) if hasattr(s, 'dash_health') else None
     def got_gpu(s, g):
         s._busy.discard('g'); g = g or {}; s.latest_gpu = g if g else None
         u, t = g.get('util'), g.get('temp')
@@ -1621,6 +1568,7 @@ class App(QMainWindow):
             if u is not None and t is not None: s.sys_details['gpu'].setText(f'{u:.0f}% · {t:.0f}°C (NVIDIA)')
             elif u is not None: s.sys_details['gpu'].setText(f'{u:.0f}% (NVIDIA)')
             else: s.sys_details['gpu'].setText('Sensor não disponível')
+        if hasattr(s, 'dash_health'): s.upd_dash(psutil.disk_usage(SYSDRIVE))
 
     def got_ping(s, r):
         s._busy.discard('p'); s.ping = r
@@ -1628,6 +1576,7 @@ class App(QMainWindow):
             if r is False: s.sys_details['network'].setText('Verificando...')
             elif r is None: s.sys_details['network'].setText('Sem conexão')
             else: s.sys_details['network'].setText(f'Conectado · {r:.0f} ms')
+        if hasattr(s, 'dash_health'): s.upd_dash(psutil.disk_usage(SYSDRIVE))
 
     def health(s, du):
         sc, why = 100, []
@@ -1645,20 +1594,58 @@ class App(QMainWindow):
         if s.hw and s.hw['disks'] and not any(d['type'] == 'SSD' for d in s.hw['disks']): pen(5, 'nenhum SSD detectado')
         return max(sc, 0), why
     def upd_dash(s, du):
-        if du and hasattr(s, 'sum_vals'):
-            vm = psutil.virtual_memory(); free_pct = vm.available / max(vm.total, 1) * 100
-            up = max(0, int(time.time() - psutil.boot_time())); days, rem = divmod(up, 86400); hours = rem // 3600
-            s.sum_vals[0].setText(f'{free_pct:.0f}%'); s.sum_subs[0].setText(f'{fmt(vm.available)} disponíveis de {fmt(vm.total)}')
-            s.sum_vals[1].setText(f'{days}d {hours}h' if days else f'{hours}h {rem // 60 % 60}m'); s.sum_subs[1].setText('Tempo desde a inicialização')
-            s.sum_vals[2].setText(f'{vm.percent:.0f}%'); s.sum_subs[2].setText(f'{vm.used / 2**30:.1f} / {vm.total / 2**30:.1f} GB em uso')
-            s.sum_vals[3].setText(f'{du.percent:.0f}%'); s.sum_subs[3].setText(f'{du.free / 2**30:.0f} GB livres de {du.total / 2**30:.0f} GB')
-            if hasattr(s, 'cpu_now'):
-                recent = sum(s.cpuh) / len(s.cpuh) if s.cpuh else 0
-                s.cpu_now.setText(f'{recent:.0f}% CURRENT CPU LOAD')
+        vm = psutil.virtual_memory()
+        cpu = s.cpuh[-1] if s.cpuh else psutil.cpu_percent(interval=None)
+        freq = cpu_ghz()
+        gpu = s.latest_gpu if isinstance(s.latest_gpu, dict) else {}
+        if hasattr(s, 'dash_hero'):
+            cpu_name = (s.hw or {}).get('cpu') or platform.processor() or 'CPU não identificada'
+            gpu_names = ', '.join((s.hw or {}).get('gpus') or []) or 'GPU não identificada'
+            ram_gb = vm.total / 2**30
+            tier_name = TIER.get((s.hw or {}).get('tier'), 'não classificado')
+            s.dash_hero.info = f"{cpu_name[:42]}  •  {gpu_names[:46]}  •  {ram_gb:.1f} GB RAM  •  PC classe {tier_name}"
+            s.dash_hero.update()
+            if hasattr(s, 'dash_cpu'):
+                s.dash_cpu.set(f'{cpu:.0f}%', f'{freq:.2f} GHz' if freq else 'Frequência N/D', push=cpu)
+                gpu_util = gpu.get('util')
+                s.dash_gpu.set(f'{gpu_util:.0f}%' if gpu_util is not None else 'N/D',
+                               'NVIDIA · uso da placa' if gpu_util is not None else 'Sensor indisponível',
+                               push=gpu_util)
+                s.dash_ram.set(f'{vm.percent:.0f}%', f'{vm.used / 2**30:.1f} / {vm.total / 2**30:.1f} GB', push=vm.percent)
+                s.dash_games.set(str(len(s.lib)), 'perfis disponíveis')
+                s.dash_cpu_temp.set('N/D', 'Sensor de CPU não disponível')
+                gpu_temp = gpu.get('temp')
+                s.dash_gpu_temp.set(f'{gpu_temp:.0f}°C' if gpu_temp is not None else 'N/D',
+                                    'Sensor NVIDIA' if gpu_temp is not None else 'Sensor indisponível')
+                if isinstance(s.ping, (int, float)) and not isinstance(s.ping, bool):
+                    s.dash_network.set('Conectado', f'{s.ping:.0f} ms · teste TCP', push=s.ping, color='#45D483')
+                elif s.ping is False:
+                    s.dash_network.set('Verificando…', 'Teste de conexão em andamento', push=None)
+                else:
+                    s.dash_network.set('Sem leitura', 'Teste de conexão indisponível', push=None)
+                s.dash_temp_files.set(fmt(s.tmp) if s.tmp is not None else 'Analisando…',
+                                      'arquivos temporários e caches')
+            score, reasons = s.health(du)
+            status = 'Excelente' if score >= 85 else 'Bom' if score >= 70 else 'Atenção' if score >= 50 else 'Crítico'
+            color = '#45D483' if score >= 85 else '#D7CF47' if score >= 70 else '#F0A13A' if score >= 50 else '#EF4968'
+            s.dash_health.set(score, f'{score}%', status, color)
+            if reasons:
+                s.dash_health_note.setText('Indicador estimado · ' + reasons[0].replace('-20: ', '').replace('-15: ', '').replace('-10: ', '').replace('-8: ', '').replace('-5: ', '').replace('-4: ', ''))
+            else:
+                s.dash_health_note.setText('Indicador estimado · nenhum alerta importante nas métricas atuais.')
+            if du:
+                s.dash_disk.set(f'{du.percent:.0f}%', f'{du.used / 2**30:.0f} / {du.total / 2**30:.0f} GB', push=du.percent)
+                s.dash_disk_gauge.set(du.percent, f'{du.percent:.0f}%')
+                s.dash_disk_text.setText(f'Usado: {du.used / 2**30:.0f} GB\nLivre: {du.free / 2**30:.0f} GB')
             if hasattr(s, 'sys_details'):
                 s.sys_details['os'].setText(platform.system() + ' ' + platform.release())
-                s.sys_details['uptime'].setText(f'{days}d {hours}h')
+                up = max(0, int(time.time() - psutil.boot_time()))
+                days, rem = divmod(up, 86400)
+                s.sys_details['uptime'].setText(f'{days}d {rem // 3600}h')
                 s.sys_details['cpu'].setText(s.hw['cpu'] if s.hw else platform.processor() or 'Não identificado')
+                if s.hw:
+                    s.sys_details['gpu'].setText(', '.join(s.hw.get('gpus') or []) or 'Não detectada')
+                s.sys_details['network'].setText(f'Conectado · {s.ping:.0f} ms' if isinstance(s.ping, (int, float)) else 'Sem leitura')
 
     def open_game(s, name, gen=False):
         s.go(2); s.q.clear(); s.search('')
@@ -2172,7 +2159,7 @@ class App(QMainWindow):
                 if s._io: rate = (tot - s._io[1]) / max(now - s._io[0], .1) / 1e6
                 s._io = (now, tot)
         except Exception: pass
-        s.bars.push(cpu)
+        if hasattr(s, 'dash_bars'): s.dash_bars.push(cpu)
         if s.n % 5 == 1 and 'g' not in s._busy: s._busy.add('g'); s.run(hardware.gpu_stats, s.got_gpu)
         if s.n % 10 == 1 and 'p' not in s._busy: s._busy.add('p'); s.run(hardware.latency, s.got_ping)
         if s.n % 5 == 1: s.upd_dash(du)

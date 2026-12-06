@@ -39,7 +39,7 @@ if errorlevel 1 goto erro
 
 echo.
 echo INSTALADOR CRIADO COM SUCESSO!
-echo Arquivo: dist\installer\ZN_Optimizer_Setup_1.2.9.exe
+echo Arquivo: dist\installer\ZN_Optimizer_Setup_1.3.0.exe
 pause
 exit /b 0
 

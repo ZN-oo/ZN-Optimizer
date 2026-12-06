@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_sha256_verification(self):
         payload = b'installer test bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.9.exe'
+        filename = 'ZN_Optimizer_Setup_1.3.0.exe'
         checksum = f'{hashlib.sha256(payload).hexdigest()}  {filename}\n'.encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -75,7 +75,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_bad_sha256_is_rejected(self):
         payload = b'wrong bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.9.exe'
+        filename = 'ZN_Optimizer_Setup_1.3.0.exe'
         checksum = ('0' * 64 + '  ' + filename + '\n').encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -83,27 +83,29 @@ class UpdaterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td, patch.object(updater, '_download_bytes', side_effect=[checksum, payload]):
             with self.assertRaises(updater.UpdateError): updater.download_verified_installer(update, td)
 
-    def test_app_uses_new_header_brand_assets(self):
+    def test_app_uses_reference_sidebar_wordmark(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn("assets', 'zn_optimizer_icon.png", source)
-        self.assertIn("assets', 'zn_optimizer_mascot.png", source)
-        self.assertIn("Welcome to ZN Optimizer", source)
+        self.assertIn("font-size:40px;font-weight:1000;font-style:italic;color:#F32155", source)
         self.assertIn("OPTIMIZER</span>", source)
+        self.assertIn("brand = QLabel(", source)
+        self.assertIn("side.setFixedWidth(258)", source)
+        self.assertNotIn("header.setFixedHeight(174)", source)
 
-    def test_dashboard_uses_red_purple_home_design_and_real_quick_actions(self):
+    def test_dashboard_uses_reference_red_purple_layout(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn("class BannerArt(QWidget):", source)
-        self.assertIn("assets', 'zn_optimizer_banner.png", source)
-        self.assertIn("#brandHeader", source)
-        self.assertIn("QFrame#topMetric", source)
-        self.assertIn("QPushButton#quickTile", source)
-        self.assertIn("Monitoramento ativo", source)
-        self.assertIn("Limpe arquivos", source)
-        self.assertIn("Mais FPS", source)
-        self.assertIn("Desenvolvido por", source)
-        self.assertIn("add('⌂', 'Início', lambda: s.go(0), 0)", source)
+        for phrase in ("s.dash_hero = Hero()", "s.dash_health = Gauge(",
+                       "s.dash_cpu = Tile('CPU'", "s.dash_gpu = Tile('GPU'",
+                       "s.dash_ram = Tile('RAM'", "s.dash_disk = Tile('Disco (C:)'",
+                       "s.dash_bars = Bars()", "SEUS JOGOS FAVORITOS",
+                       "OTIMIZAR MEU PC", "GAME BOOSTER",
+                       "add('⌂', 'Dashboard', lambda: s.go(0), 0)",
+                       "add('📊', 'Hardware Monitor', lambda: s.go(7), 7)"):
+            self.assertIn(phrase, source)
+        self.assertIn("s.dash_network.set('Conectado'", source)
+        self.assertIn("Sensor indisponível", source)
+        self.assertIn("ZN Optimizer v{updater.APP_VERSION}", source)
 
     def test_application_has_new_pc_market_ai_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
@@ -129,7 +131,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_update_restart_resets_pyinstaller_environment(self):
         with tempfile.TemporaryDirectory(prefix="ZN update ' test ") as td:
-            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.9.exe")
+            installer = os.path.join(td, "ZN_Optimizer_Setup_1.3.0.exe")
             app_exe = os.path.join(td, "Program Files", "ZN Optimizer.exe")
             os.makedirs(os.path.dirname(app_exe), exist_ok=True)
             with open(installer, "wb") as f:
