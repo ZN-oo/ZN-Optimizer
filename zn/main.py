@@ -3,7 +3,7 @@ from collections import deque
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon
-from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater
+from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance
 from core.common import load, save, log, fmt, APP
 
 TIER = {'low': 'Entrada', 'mid': 'Intermediário', 'high': 'Avançado'}
@@ -183,7 +183,7 @@ class App(QMainWindow):
             s.setWindowIcon(app_icon)
             app = QApplication.instance()
             if app is not None: app.setWindowIcon(app_icon)
-        s._ws = []; s.tmp = None; s.ping = False; s._io = None; s._busy = set(); s.cpuh = deque(maxlen=30); s.items = []; s.shown = []; s.active = bool(load('state.json', {}).get('active')); s.n = 0
+        s._ws = []; s.tmp = None; s.ping = False; s._io = None; s._busy = set(); s.latest_gpu = None; s.cpuh = deque(maxlen=30); s.items = []; s.shown = []; s.active = bool(load('state.json', {}).get('active')); s.n = 0
         s.lib = optimizer.library(); s.hw = hardware.saved()
         root = Root(); root.setObjectName('root'); root.setAttribute(Qt.WA_StyledBackground, False); s.root = root; s.setCentralWidget(root)
         _st = load('state.json', {}); root.set_bg(_st.get('app_bg'), _st.get('bg_dim', 35))
@@ -217,7 +217,7 @@ class App(QMainWindow):
         nav_scroll.setStyleSheet('QScrollArea#sideNavScroll{background:transparent;border:0;} QScrollArea#sideNavScroll QWidget{background:transparent;} QScrollBar:vertical{background:#100C19;width:6px;margin:2px 0;border-radius:3px;} QScrollBar::handle:vertical{background:#74318D;min-height:24px;border-radius:3px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}')
         nav_scroll.setWidget(nav_content); sl.addWidget(nav_scroll, 1)
         s.pages = QStackedWidget(); s.pages.setObjectName('pages'); s.pages.setAttribute(Qt.WA_TranslucentBackground, True); s.pages.setStyleSheet('background: transparent;'); s.nav = QButtonGroup(s)
-        for b in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates): s.pages.addWidget(b())
+        for b in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates, s.p_perf): s.pages.addWidget(b())
         def section(text):
             x = QLabel(text.upper()); x.setStyleSheet('color:#756A87;font-size:9px;font-weight:700;letter-spacing:2px;padding:9px 12px 2px'); nav_layout.addWidget(x)
         def add(icon, name, fn, page=None):
@@ -229,7 +229,7 @@ class App(QMainWindow):
         section('Principal')
         add('⌂', 'Dashboard', lambda: s.go(0), 0); add('✦', 'Otimização Inteligente', s.smart); add('▧', 'Limpeza', lambda: s.go(1), 1)
         section('Jogos')
-        add('⌘', 'Game Booster', lambda: s.go(2), 2); add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True)); add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True))
+        add('⌘', 'Game Booster', lambda: s.go(2), 2); add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True)); add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True)); add('⚡', 'Laboratório FPS', lambda: s.go(7), 7)
         section('Sistema')
         add('▦', 'Processos', lambda: s.go(3), 3); add('◉', 'Papel de parede', lambda: s.go(4), 4); add('↻', 'Atualizações', lambda: s.go(6), 6)
         nav_layout.addStretch()
@@ -560,6 +560,145 @@ class App(QMainWindow):
             QMessageBox.warning(s, 'Não foi possível iniciar a instalação', str(exc))
             s.update_install_btn.setEnabled(True)
 
+    # ---- Laboratório de desempenho
+    def p_perf(s):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}')
+        w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background:transparent;')
+        v = QVBoxLayout(w); v.setContentsMargins(22, 18, 22, 20); v.setSpacing(12)
+
+        intro = QLabel(
+            '<b>ZN FPS LAB</b><br>'
+            '<span style="color:#B8AEC9">Diagnóstico real do seu PC para descobrir o que limita o jogo. '
+            'O ZN não promete FPS que o hardware não consegue entregar.</span>'
+        )
+        intro.setWordWrap(True); intro.setStyleSheet('font-size:13px;padding:12px;background:#171326;border:1px solid #44265E;border-radius:10px;')
+        v.addWidget(intro)
+
+        grid = QGridLayout(); grid.setSpacing(10)
+        def metric(caption, initial):
+            f = QFrame(); f.setObjectName('panel'); z = QVBoxLayout(f); z.setContentsMargins(14, 10, 14, 10)
+            a = QLabel(caption.upper()); a.setStyleSheet('font-size:10px;font-weight:800;color:#A99BB8;letter-spacing:1px')
+            b = QLabel(initial); b.setStyleSheet('font-size:23px;font-weight:900;color:#E6B7FF')
+            z.addWidget(a); z.addWidget(b); return f, b
+        cards = [
+            metric('CPU do sistema', '—'),
+            metric('RAM em uso', '—'),
+            metric('GPU', 'Sem leitura'),
+            metric('Temperatura GPU', '—')
+        ]
+        s.perf_cpu, s.perf_cpu_value = cards[0]
+        s.perf_ram, s.perf_ram_value = cards[1]
+        s.perf_gpu, s.perf_gpu_value = cards[2]
+        s.perf_temp, s.perf_temp_value = cards[3]
+        for i, (f, _) in enumerate(cards): grid.addWidget(f, 0, i)
+        v.addLayout(grid)
+
+        action_panel = QFrame(); action_panel.setObjectName('panel'); av = QVBoxLayout(action_panel)
+        heading = QLabel('ANÁLISE DE GARGALOS'); heading.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px')
+        av.addWidget(heading)
+        s.perf_results = QTextEdit(); s.perf_results.setReadOnly(True); s.perf_results.setMinimumHeight(125)
+        s.perf_results.setPlainText('Clique em “Analisar meu PC” para receber recomendações com base nas métricas atuais.')
+        av.addWidget(s.perf_results)
+        analyze_btn = QPushButton('ANALISAR MEU PC'); analyze_btn.setObjectName('cta'); analyze_btn.clicked.connect(s.analyze_perf)
+        av.addWidget(analyze_btn)
+        v.addWidget(action_panel)
+
+        settings_panel = QFrame(); settings_panel.setObjectName('panel'); sv = QVBoxLayout(settings_panel)
+        st = QLabel('AJUSTES DO WINDOWS'); st.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px'); sv.addWidget(st)
+        info = QLabel(
+            'Abra as configurações oficiais do Windows para revisar opções por jogo. '
+            'Em PCs com duas GPUs, escolha “Alto desempenho” para o executável do jogo. '
+            'Ative o Modo de Jogo e desative gravação em segundo plano somente se você não usa esse recurso.'
+        )
+        info.setWordWrap(True); info.setStyleSheet('color:#B8AEC9;font-size:11px'); sv.addWidget(info)
+        buttons = QHBoxLayout()
+        for label, uri in [
+            ('MODO DE JOGO', 'ms-settings:gaming-gamemode'),
+            ('GPU POR APLICATIVO', 'ms-settings:display-graphics'),
+            ('CAPTURAS', 'ms-settings:gaming-captures')
+        ]:
+            b = QPushButton(label); b.clicked.connect(lambda _=False, target=uri: s.open_perf_settings(target)); buttons.addWidget(b)
+        sv.addLayout(buttons)
+        v.addWidget(settings_panel)
+
+        compare_panel = QFrame(); compare_panel.setObjectName('panel'); cv = QVBoxLayout(compare_panel)
+        ct = QLabel('COMPARAR FPS ANTES E DEPOIS'); ct.setStyleSheet('font-weight:900;color:#F1E8F7;letter-spacing:1px'); cv.addWidget(ct)
+        note = QLabel('Digite os valores vistos no contador do próprio jogo, usando a mesma cena e as mesmas configurações.')
+        note.setWordWrap(True); note.setStyleSheet('color:#B8AEC9;font-size:11px'); cv.addWidget(note)
+        row = QHBoxLayout()
+        s.perf_before = QLineEdit(); s.perf_before.setPlaceholderText('FPS antes')
+        s.perf_after = QLineEdit(); s.perf_after.setPlaceholderText('FPS depois')
+        compare = QPushButton('CALCULAR'); compare.clicked.connect(s.compare_fps)
+        row.addWidget(s.perf_before); row.addWidget(s.perf_after); row.addWidget(compare); cv.addLayout(row)
+        s.perf_compare_result = QLabel('A comparação aparecerá aqui.'); s.perf_compare_result.setStyleSheet('font-weight:800;color:#E6B7FF')
+        cv.addWidget(s.perf_compare_result)
+        v.addWidget(compare_panel)
+
+        recommendations = QLabel(
+            '<b>Boas práticas para testar:</b><br>'
+            '• GPU em 95–100%: teste reduzir resolução/escala, ray tracing, sombras e anti-aliasing; '
+            'use DLSS, FSR ou XeSS quando o jogo oferecer suporte.<br>'
+            '• CPU muito ocupada com GPU pouco usada: reduza distância de visão, NPCs, tráfego e física.<br>'
+            '• RAM quase cheia: feche aplicativos pesados que não precisa. Não encerre processos do Windows.<br>'
+            '• Atualize drivers pelo site/aplicativo oficial do fabricante. Evite “driver boosters” desconhecidos.<br>'
+            '• Não apague cache de jogo nem desative serviços essenciais para tentar ganhar FPS.'
+        )
+        recommendations.setWordWrap(True); recommendations.setStyleSheet('font-size:11px;color:#C7BED2;padding:12px;background:#171326;border:1px solid #44265E;border-radius:10px;')
+        v.addWidget(recommendations)
+        scroll.setWidget(w)
+        return scroll
+
+    def refresh_perf_page(s, cpu=None, vm=None, gpu=None):
+        if not hasattr(s, 'perf_cpu_value'): return
+        cpu = psutil.cpu_percent(interval=None) if cpu is None else cpu
+        vm = psutil.virtual_memory() if vm is None else vm
+        gpu = s.latest_gpu if gpu is None else gpu
+        s.perf_cpu_value.setText(f'{cpu:.0f}%')
+        s.perf_ram_value.setText(f'{vm.percent:.0f}% · {vm.available / 2**30:.1f} GB livres')
+        if gpu and gpu.get('util') is not None:
+            s.perf_gpu_value.setText(f"{gpu['util']:.0f}% (NVIDIA)")
+        else:
+            s.perf_gpu_value.setText('Sensor indisponível')
+        if gpu and gpu.get('temp') is not None:
+            s.perf_temp_value.setText(f"{gpu['temp']:.0f} °C")
+        else:
+            s.perf_temp_value.setText('Sem leitura')
+
+    def analyze_perf(s):
+        vm = psutil.virtual_memory()
+        snapshot = {
+            'cpu_percent': psutil.cpu_percent(interval=None),
+            'ram_percent': vm.percent,
+            'ram_available_gb': vm.available / 2**30,
+            'gpu': s.latest_gpu
+        }
+        tips = performance.diagnose(snapshot)
+        s.perf_results.setPlainText('\n\n'.join('• ' + tip for tip in tips))
+        s.refresh_perf_page(snapshot['cpu_percent'], vm, s.latest_gpu)
+
+    def compare_fps(s):
+        try:
+            before = float(s.perf_before.text().strip().replace(',', '.'))
+            after = float(s.perf_after.text().strip().replace(',', '.'))
+            if before <= 0 or after < 0: raise ValueError
+        except ValueError:
+            QMessageBox.information(s, 'Comparar FPS', 'Digite dois valores numéricos válidos. O FPS “antes” deve ser maior que zero.')
+            return
+        delta = after - before
+        pct = delta / before * 100
+        word = 'aumento' if delta > 0 else 'queda' if delta < 0 else 'sem mudança'
+        s.perf_compare_result.setText(f'{word.capitalize()}: {delta:+.1f} FPS ({pct:+.1f}%).')
+
+    def open_perf_settings(s, uri):
+        try:
+            if sys.platform != 'win32': raise OSError('Disponível somente no Windows.')
+            os.startfile(uri)
+        except Exception as exc:
+            QMessageBox.warning(s, 'Configurações do Windows', f'Não foi possível abrir essa tela automaticamente. Abra-a manualmente nas Configurações do Windows.\n\n{exc}')
+
     # ---- Dashboard
     def p_dash(s):
         scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}'); scroll.viewport().setAutoFillBackground(False)
@@ -623,7 +762,7 @@ class App(QMainWindow):
 
     def got_tmp(s, items): s.tmp = sum(i[2] for i in items or [])
     def got_gpu(s, g):
-        s._busy.discard('g'); g = g or {}
+        s._busy.discard('g'); g = g or {}; s.latest_gpu = g if g else None
         u, t = g.get('util'), g.get('temp')
         if hasattr(s, 'sys_details'):
             if u is not None and t is not None: s.sys_details['gpu'].setText(f'{u:.0f}% · {t:.0f}°C (NVIDIA)')
@@ -905,6 +1044,7 @@ class App(QMainWindow):
         if s.n % 5 == 1 and 'g' not in s._busy: s._busy.add('g'); s.run(hardware.gpu_stats, s.got_gpu)
         if s.n % 10 == 1 and 'p' not in s._busy: s._busy.add('p'); s.run(hardware.latency, s.got_ping)
         if s.n % 5 == 1: s.upd_dash(du)
+        if s.pages.currentIndex() == 7: s.refresh_perf_page(cpu, vm, s.latest_gpu)
         if s.n % 3 == 0:
             s.watch()
             if s.pages.currentIndex() == 3: s.refresh_proc()
