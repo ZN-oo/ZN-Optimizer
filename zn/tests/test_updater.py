@@ -83,44 +83,29 @@ class UpdaterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td, patch.object(updater, '_download_bytes', side_effect=[checksum, payload]):
             with self.assertRaises(updater.UpdateError): updater.download_verified_installer(update, td)
 
-    def test_app_uses_new_header_brand_assets(self):
+    def test_app_uses_reference_sidebar_wordmark(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn("assets', 'zn_optimizer_icon.png", source)
-        self.assertIn("assets', 'zn_optimizer_mascot.png", source)
-        self.assertIn("Welcome to ZN Optimizer", source)
+        self.assertIn("font-size:40px;font-weight:1000;font-style:italic;color:#F32155", source)
         self.assertIn("OPTIMIZER</span>", source)
+        self.assertIn("brand = QLabel(", source)
+        self.assertIn("side.setFixedWidth(258)", source)
+        self.assertNotIn("header.setFixedHeight(174)", source)
 
-    def test_dashboard_uses_red_purple_home_design_and_real_quick_actions(self):
+    def test_dashboard_uses_reference_red_purple_layout(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn("class BannerArt(QWidget):", source)
-        self.assertIn("assets', 'zn_optimizer_banner.png", source)
-        self.assertIn("#brandHeader", source)
-        self.assertIn("QFrame#topMetric", source)
-        self.assertIn("QPushButton#quickTile", source)
-        self.assertIn("Monitoramento ativo", source)
-        self.assertIn("Limpe arquivos", source)
-        self.assertIn("Mais FPS", source)
-        self.assertIn("Desenvolvido por", source)
-        self.assertIn("add('⌂', 'Início', lambda: s.go(0), 0)", source)
-
-    def test_dashboard_matches_reference_layout_with_live_metrics(self):
-        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
-            source = f.read()
-        for phrase in (
-            "class Hero(QWidget):", "class Gauge(QWidget):", "class Tile(QWidget):", "class Bars(QWidget):",
-            "s.dash_hero = Hero()", "s.dash_health = Gauge(", "s.dash_cpu = Tile('CPU'",
-            "s.dash_gpu = Tile('GPU'", "s.dash_ram = Tile('RAM'", "s.dash_disk = Tile('Disco (C:)'",
-            "s.dash_bars = Bars()", "SEUS JOGOS FAVORITOS", "OTIMIZAR MEU PC", "GAME BOOSTER",
-            "PC classe", "Sensor indisponível", "ZN Optimizer v{updater.APP_VERSION}",
-            "add('⌂', 'Dashboard', lambda: s.go(0), 0)",
-            "add('📊', 'Hardware Monitor', lambda: s.go(7), 7)",
-        ):
+        for phrase in ("s.dash_hero = Hero()", "s.dash_health = Gauge(",
+                       "s.dash_cpu = Tile('CPU'", "s.dash_gpu = Tile('GPU'",
+                       "s.dash_ram = Tile('RAM'", "s.dash_disk = Tile('Disco (C:)'",
+                       "s.dash_bars = Bars()", "SEUS JOGOS FAVORITOS",
+                       "OTIMIZAR MEU PC", "GAME BOOSTER",
+                       "add('⌂', 'Dashboard', lambda: s.go(0), 0)",
+                       "add('📊', 'Hardware Monitor', lambda: s.go(7), 7)"):
             self.assertIn(phrase, source)
-        self.assertIn("ZN</span>", source)
         self.assertIn("s.dash_network.set('Conectado'", source)
-        self.assertIn("s.dash_temp_files.set(fmt(s.tmp)", source)
+        self.assertIn("Sensor indisponível", source)
+        self.assertIn("ZN Optimizer v{updater.APP_VERSION}", source)
 
     def test_application_has_new_pc_market_ai_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
