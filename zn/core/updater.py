@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.2.3"
 USER_AGENT = "ZN-Optimizer-Updater/1.1"
 ALLOWED_DOWNLOAD_HOSTS = {
     "github.com",
@@ -167,22 +167,73 @@ def download_verified_installer(update: dict, destination_dir: str) -> str:
     return str(target)
 
 
+def _powershell_literal(value: str) -> str:
+    """Escapa um valor como literal seguro entre aspas simples do PowerShell."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def launch_installer_after_exit(installer_path: str, parent_pid: int | None = None) -> None:
-    """No Windows instalado, agenda o setup para iniciar após o app fechar."""
+    """Agenda o setup e reinicia o app como uma instância PyInstaller independente."""
     if sys.platform != "win32":
         raise UpdateError("A instalação automática só está disponível no Windows.")
     if not getattr(sys, "frozen", False):
         raise UpdateError("Execute a versão instalada do ZN para atualizar automaticamente.")
+
     installer = Path(installer_path).resolve()
     if not installer.is_file():
         raise UpdateError("O instalador baixado não foi encontrado.")
 
     app_exe = Path(sys.executable).resolve()
     pid = int(parent_pid or os.getpid())
-    script = installer.parent / "zn_apply_update.cmd"
-    # O setup é assinado pelo nosso manifesto SHA-256, espera a saída do app,
-    # executa o Inno Setup em modo silencioso e reabre o programa.
-    content = f'''@echo off\r\nsetlocal\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Seconds 1 }}"\r\nstart /wait "" "{installer}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS\r\nif errorlevel 1 exit /b 1\r\nstart "" "{app_exe}"\r\ndel "%~f0"\r\n'''
-    script.write_text(content, encoding="utf-8")
-    flags = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-    subprocess.Popen(["cmd.exe", "/c", "start", "", str(script)], creationflags=flags, close_fds=True)
+    script = installer.parent / "zn_apply_update.ps1"
+
+    # O PowerShell aguarda o fechamento do app, executa o Inno Setup e inicia
+    # a nova versão com PYINSTALLER_RESET_ENVIRONMENT=1. Sem isso, o processo
+    # novo pode herdar a pasta _MEI da versão antiga, que é apagada ao encerrar.
+    content = f"""$ErrorActionPreference = 'Stop'
+$parentPid = {pid}
+$appPath = {_powershell_literal(str(app_exe))}
+$installerPath = {_powershell_literal(str(installer))}
+
+while (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) {{
+    Start-Sleep -Milliseconds 500
+}}
+
+$setup = Start-Process -FilePath $installerPath -ArgumentList @(
+    '/VERYSILENT',
+    '/SUPPRESSMSGBOXES',
+    '/NORESTART',
+    '/CLOSEAPPLICATIONS'
+) -Wait -PassThru
+
+if ($setup.ExitCode -ne 0) {{
+    exit $setup.ExitCode
+}}
+
+# Força uma extração _MEI nova para a instância que acabou de ser instalada.
+$env:PYINSTALLER_RESET_ENVIRONMENT = '1'
+Start-Process -FilePath $appPath -WorkingDirectory (Split-Path -Parent $appPath)
+exit 0
+"""
+    script.write_text(content, encoding="utf-8-sig")
+    flags = (
+        getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    )
+    subprocess.Popen(
+        [
+            "powershell.exe",
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-File",
+            str(script),
+        ],
+        cwd=str(script.parent),
+        creationflags=flags,
+        close_fds=True,
+    )
