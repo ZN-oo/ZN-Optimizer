@@ -1057,12 +1057,16 @@ class App(QMainWindow):
                         ]
                     except Exception as exc:
                         price_error = str(exc)
-            if mode == 'ollama':
-                answer = ai_assistant.ollama_answer(q, context, endpoint, model, history=history)
-                label = 'IA generativa local (Ollama)'
-            else:
-                answer = ai_assistant.offline_answer(q, context)
-                label = 'Ajuda integrada (offline)'
+            try:
+                if mode == 'ollama':
+                    answer = ai_assistant.ollama_answer(q, context, endpoint, model, history=history)
+                    label = 'IA generativa local (Ollama)'
+                else:
+                    answer = ai_assistant.offline_answer(q, context)
+                    label = 'Ajuda integrada (offline)'
+            except Exception as exc:
+                answer = f'Não consegui obter resposta da IA selecionada. {exc}\n\nVocê pode trocar para Ajuda integrada (offline) ou verificar se o Ollama e o modelo estão instalados e iniciados.'
+                label = 'Aviso de conexão'
             if price_result:
                 answer += '\n\n' + pc_market.format_price_comparison(price_result)
             elif price_error:
@@ -1086,8 +1090,8 @@ class App(QMainWindow):
             body = html.escape(answer).replace('\n', '<br>')
             label = html.escape(str(result.get('mode', 'ZN PC Market AI')))
             s.market_chat.append(f'<p style="color:#D9B2F2"><b>ZN PC Market AI</b> <span style="color:#8F829F;font-size:10px">· {label}</span><br>{body}</p>')
-            s.market_status.setText('● Resposta pronta')
-            s.market_status.setStyleSheet('font-size:10px;font-weight:800;color:#45D6A0;background:transparent;')
+            s.market_status.setText('● Resposta pronta' if result.get('mode') != 'Aviso de conexão' else '● Verifique o modo de IA')
+            s.market_status.setStyleSheet('font-size:10px;font-weight:800;color:#45D6A0;background:transparent;' if result.get('mode') != 'Aviso de conexão' else 'font-size:10px;font-weight:800;color:#E7B3CB;background:transparent;')
             s.market_chat.verticalScrollBar().setValue(s.market_chat.verticalScrollBar().maximum())
 
         worker = Worker(job)
