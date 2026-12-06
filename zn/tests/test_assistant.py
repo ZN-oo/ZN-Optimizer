@@ -109,6 +109,18 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(result['mode'], 'Ajuda integrada (offline)')
         self.assertIn('FiveM', result['answer'])
 
+    def test_application_has_pc_market_navigation_and_price_comparison(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn("add('◈', 'ZN PC Market AI', lambda: s.go(8), 8)", source)
+        self.assertIn("s.p_perf, s.p_market", source)
+        self.assertIn("def search_market_prices(s):", source)
+        self.assertIn("def send_market_question(s, question=None):", source)
+        self.assertIn("market_cheapest", source)
+        self.assertIn("market_highest", source)
+        self.assertIn("store_api_key", source)
+        self.assertIn("QDesktopServices.openUrl", source)
+
     def test_application_has_help_navigation_and_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
