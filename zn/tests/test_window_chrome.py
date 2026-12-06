@@ -8,8 +8,9 @@ sys.path.insert(0, ROOT)
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter, QColor
-from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton
-from main import QSS, WindowTitleBar, window_hit_test, HTCLIENT, HTCAPTION, HTTOPLEFT, HTBOTTOMRIGHT, HTLEFT
+from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QWidget
+from unittest.mock import patch
+from main import App, QSS, WindowTitleBar, window_hit_test, HTCLIENT, HTCAPTION, HTTOPLEFT, HTBOTTOMRIGHT, HTLEFT
 
 
 class WindowChromeTests(unittest.TestCase):
@@ -41,6 +42,29 @@ class WindowChromeTests(unittest.TestCase):
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControl"))
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControlClose"))
         window.close()
+
+    def test_full_app_builds_with_custom_dark_titlebar(self):
+        with patch("main.load", return_value={}), \
+             patch("main.hardware.saved", return_value=None), \
+             patch("main.optimizer.library", return_value={}), \
+             patch.object(App, "run"), \
+             patch.object(App, "p_dash", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_clean", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_game", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_proc", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_wall", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_help", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_updates", side_effect=lambda *args: QWidget()), \
+             patch.object(App, "p_perf", side_effect=lambda *args: QWidget()):
+            window = App()
+            self.assertTrue(bool(window.windowFlags() & Qt.FramelessWindowHint))
+            self.assertEqual(window.title_bar.height(), WindowTitleBar.HEIGHT)
+            self.assertIs(window.centralWidget().layout().itemAt(0).widget(), window.title_bar)
+            self.assertIs(window.centralWidget().layout().itemAt(1).widget(), window.root)
+            self.assertEqual(window.title(), "ZN Optimizer")
+            window.t.stop()
+            window.close()
+            window.deleteLater()
 
     def test_drag_resize_and_control_hit_areas(self):
         self.assertEqual(window_hit_test(250, 16, 640, 400), HTCAPTION)
