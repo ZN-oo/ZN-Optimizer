@@ -60,6 +60,8 @@ class PerformanceDiagnosisTests(unittest.TestCase):
         self.assertIn("optimizations.get_recommendations", source)
         self.assertIn("optimizations.get_excluded_tweaks", source)
         self.assertIn("optimizations.get_community_sources", source)
+        self.assertIn("refresh_verified_optimizations", source)
+        self.assertIn("source_links", source)
 
     def test_app_exposes_fps_lab(self):
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
