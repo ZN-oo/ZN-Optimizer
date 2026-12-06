@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -163,13 +164,36 @@ def product_query_from_question(question: str) -> str:
         r"\b(?:preço|preco|preços|precos|valor|valores|oferta|ofertas)\b",
         r"\b(?:encontrado|encontrada|encontrados|encontradas|hoje|atualmente|agora|no\s+brasil|no\s+mercado)\b",
         r"\b(?:onde\s+comprar|onde\s+acho|onde\s+encontro)\b",
-        r"\b(?:e|de|do|da|dos|das|para|o|a)\b",
+        r"\b(?:e|de|do|da|dos|das|para|o|a|um|uma)\b",
     )
     for pattern in noise:
         q = re.sub(pattern, " ", q, flags=re.IGNORECASE)
     q = re.sub(r"\s+", " ", q).strip(" ?!.,;:")
     return q or (question or "").strip()
 
+
+
+_PC_TERMS = (
+    "pc", "computador", "computadores", "notebook", "laptop", "processador", "cpu",
+    "core i3", "core i5", "core i7", "core i9", "ryzen", "xeon", "gpu", "rtx",
+    "gtx", "radeon", "placa de video", "placa mae", "motherboard", "b450", "b550",
+    "am4", "am5", "lga", "ddr3", "ddr4", "ddr5", "memoria ram", "ram",
+    "ssd", "nvme", "m2", "sata", "hd interno", "fonte atx", "fonte de pc",
+    "gabinete", "cooler", "water cooler", "ventoinha", "fan de pc",
+    "monitor", "teclado", "mouse", "headset", "webcam", "placa de rede",
+    "placa wifi", "roteador wifi", "adaptador bluetooth", "placa mae",
+)
+
+
+def is_pc_product_query(query: str) -> bool:
+    """Permit price searches only for computer components and PC peripherals."""
+    normalized = unicodedata.normalize("NFKD", (query or "").casefold())
+    normalized = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", normalized)
+        for term in _PC_TERMS
+    )
 
 def _valid_https_url(value: Any) -> str:
     url = str(value or "").strip()
@@ -273,6 +297,8 @@ def search_google_shopping(
     key = (api_key or "").strip()
     if not q:
         raise ValueError("Digite o nome completo da peça ou produto que deseja pesquisar.")
+    if not is_pc_product_query(q):
+        raise MarketError("O comparador desta página pesquisa apenas peças e periféricos de computador.")
     if not key:
         raise MarketError("Falta configurar a chave SerpApi. A pesquisa de preços online está desativada.")
 
