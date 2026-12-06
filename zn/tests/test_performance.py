@@ -50,6 +50,17 @@ class PerformanceDiagnosisTests(unittest.TestCase):
         profile = optimizer.plan(hw, game, "desempenho")
         self.assertNotIn("cache", profile["actions"])
 
+    def test_fps_lab_exposes_verified_optimization_catalog(self):
+        with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
+            source = f.read()
+        self.assertIn("OTIMIZAÇÕES PESQUISADAS E VERIFICADAS", source)
+        self.assertIn("def refresh_verified_optimizations(s):", source)
+        self.assertIn("PESQUISA NA COMUNIDADE", source)
+        self.assertIn("AJUSTES POPULARES QUE O ZN NÃO APLICA", source)
+        self.assertIn("optimizations.get_recommendations", source)
+        self.assertIn("optimizations.get_excluded_tweaks", source)
+        self.assertIn("optimizations.get_community_sources", source)
+
     def test_app_exposes_fps_lab(self):
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
             source = f.read()
