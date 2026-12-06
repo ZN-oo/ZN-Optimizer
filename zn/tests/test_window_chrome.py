@@ -22,8 +22,9 @@ class WindowChromeTests(unittest.TestCase):
         window = QMainWindow()
         window.setWindowTitle("ZN Optimizer")
         titlebar = WindowTitleBar(window)
-        titlebar.resize(640, WindowTitleBar.HEIGHT)
-        titlebar.show()
+        window.setCentralWidget(titlebar)
+        window.resize(640, WindowTitleBar.HEIGHT)
+        window.show()
         self.app.processEvents()
 
         image = QImage(titlebar.size(), QImage.Format_ARGB32)
@@ -52,6 +53,8 @@ class WindowChromeTests(unittest.TestCase):
     def test_window_controls_minimize_maximize_restore_and_close(self):
         window = QMainWindow()
         titlebar = WindowTitleBar(window)
+        window.setCentralWidget(titlebar)
+        window.resize(640, WindowTitleBar.HEIGHT)
         window.show()
         self.app.processEvents()
 
