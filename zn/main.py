@@ -252,8 +252,9 @@ class App(QMainWindow):
 
     def showEvent(s, event):
         super().showEvent(event)
-        # Ativa a barra de título escura do Windows sem substituir os controles nativos.
-        QTimer.singleShot(0, s.apply_dark_titlebar)
+        # O Windows pode redesenhar a moldura durante a abertura; reaplica após a janela aparecer.
+        for delay in (0, 150, 450):
+            QTimer.singleShot(delay, s.apply_dark_titlebar)
 
     def apply_dark_titlebar(s):
         if sys.platform != 'win32':
@@ -262,25 +263,67 @@ class App(QMainWindow):
             import ctypes
             from ctypes import wintypes
             hwnd = wintypes.HWND(int(s.winId()))
+
+            # Ativa o modo escuro nativo por aplicativo no Windows 10/11.
+            # Os exports de uxtheme são opcionais e não documentados; se não existirem,
+            # a aplicação continua usando os atributos DWM compatíveis.
+            try:
+                uxtheme = ctypes.WinDLL('uxtheme')
+                kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+                get_proc = kernel32.GetProcAddress
+                get_proc.argtypes = [wintypes.HMODULE, ctypes.c_void_p]
+                get_proc.restype = ctypes.c_void_p
+                build = sys.getwindowsversion().build
+
+                preferred_ptr = get_proc(uxtheme._handle, ctypes.c_void_p(135))
+                if preferred_ptr:
+                    if build >= 18334:
+                        set_preferred_mode = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_int)(preferred_ptr)
+                        set_preferred_mode(2)  # ForceDark
+                    elif build >= 17763:
+                        allow_dark_app = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.BOOL)(preferred_ptr)
+                        allow_dark_app(True)
+
+                allow_ptr = get_proc(uxtheme._handle, ctypes.c_void_p(133))
+                if allow_ptr and build >= 17763:
+                    allow_dark_window = ctypes.WINFUNCTYPE(
+                        wintypes.BOOL, wintypes.HWND, wintypes.BOOL
+                    )(allow_ptr)
+                    allow_dark_window(hwnd, True)
+            except Exception as theme_exc:
+                log(f'Fallback do tema escuro do Windows indisponível: {theme_exc}')
+
             dwm = ctypes.WinDLL('dwmapi')
             setter = dwm.DwmSetWindowAttribute
             setter.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
             setter.restype = wintypes.HRESULT
 
-            # O atributo 20 é usado nas versões recentes; 19 cobre builds anteriores.
             dark = ctypes.c_int(1)
+            # Tenta os dois identificadores: 20 nas versões recentes e 19 no fallback legado.
+            # Não interrompe após o primeiro retorno bem-sucedido: alguns builds exigem o legado.
             for attribute in (20, 19):
-                result = setter(hwnd, attribute, ctypes.byref(dark), ctypes.sizeof(dark))
-                if result == 0:
-                    break
+                setter(hwnd, attribute, ctypes.byref(dark), ctypes.sizeof(dark))
 
-            # Força a faixa superior para preto e mantém os textos dos controles legíveis.
-            caption = ctypes.c_uint(0x00000000)  # preto
-            text = ctypes.c_uint(0x00FFFFFF)     # branco
+            # Windows 11: força a legenda preta e os botões/texto claros.
+            caption = ctypes.c_uint(0x00000000)
+            text = ctypes.c_uint(0x00FFFFFF)
             setter(hwnd, 35, ctypes.byref(caption), ctypes.sizeof(caption))
             setter(hwnd, 36, ctypes.byref(text), ctypes.sizeof(text))
+
+            # Pede ao Windows para redesenhar a moldura nativa com os atributos atualizados.
+            user32 = ctypes.WinDLL('user32', use_last_error=True)
+            user32.SetWindowPos.argtypes = [
+                wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                ctypes.c_int, ctypes.c_int, wintypes.UINT
+            ]
+            user32.SetWindowPos.restype = wintypes.BOOL
+            user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0027)  # NOMOVE|NOSIZE|NOZORDER|FRAMECHANGED
+            try:
+                dwm.DwmFlush()
+            except Exception:
+                pass
         except Exception as exc:
-            # Em versões não compatíveis do Windows, mantém a barra nativa sem interromper o app.
+            # Falhas da API nativa não impedem a abertura nem o uso do aplicativo.
             try:
                 log(f'Não foi possível aplicar a barra de título escura: {exc}')
             except Exception:
