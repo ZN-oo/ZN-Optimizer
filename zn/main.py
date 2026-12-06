@@ -743,7 +743,12 @@ class App(QMainWindow):
         cl.addLayout(entry)
         v.addWidget(chat, 1)
         s.help_mode_changed(s.help_mode.currentIndex())
-        return w
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll.setWidget(w)
+        return scroll
 
     def help_mode_changed(s, index):
         ollama = index == 1
@@ -1571,14 +1576,18 @@ class App(QMainWindow):
         profile_layout.addLayout(action_row)
 
         s.auto = QCheckBox('Modo Jogo automático: aplica energia + prioridade ao abrir e restaura ao fechar')
-        s.auto.setWordWrap(True)
         s.auto.toggled.connect(s.set_auto)
         profile_layout.addWidget(s.auto)
         content.addWidget(profile_panel, 3)
         root.addLayout(content, 1)
 
         s.search('')
-        return w
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll.setWidget(w)
+        return scroll
 
     def search(s, text):
         query = (text or '').strip().lower()
@@ -1629,7 +1638,7 @@ class App(QMainWindow):
             item.setData(Qt.UserRole, name)
             exe_list = ', '.join(game.get('exe', []) or [])
             item.setToolTip(f'{name}\nExecutáveis: {exe_list or "não informado"}')
-            item.setForeground(QColor('#48E39A' if is_running else '#EDE4F1'))
+            item.setForeground(QBrush(QColor('#48E39A' if is_running else '#EDE4F1')))
             s.gl.addItem(item)
         s.gl.blockSignals(False)
 
