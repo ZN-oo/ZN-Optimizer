@@ -88,9 +88,14 @@ GENERAL = [
         "effect": "Renderiza internamente em resolução menor e reconstrói a imagem. Em cenário limitado pela GPU, o modo Performance pode elevar FPS.",
         "tradeoff": "Modos mais agressivos podem reduzir nitidez ou criar artefatos. Comece por Qualidade e compare na mesma cena.",
         "action_label": "Abrir guia Intel XeSS",
-        "source_label": "Intel Support — XeSS",
+        "source_label": "NVIDIA, AMD e Intel",
         "source_url": "https://www.intel.com/content/www/us/en/support/articles/000095999/graphics.html",
-        "validation": "Tecnologia documentada por fabricantes; só funciona se o jogo oferecer a opção e o PC for compatível.",
+        "source_links": [
+            {"label": "NVIDIA DLSS", "url": "https://www.nvidia.com/en-us/geforce/technologies/dlss/"},
+            {"label": "AMD FSR", "url": "https://www.amd.com/pt/products/graphics/technologies/fidelityfx/super-resolution.html"},
+            {"label": "Intel XeSS", "url": "https://www.intel.com/content/www/us/en/support/articles/000095999/graphics.html"},
+        ],
+        "validation": "Tecnologias documentadas pelos fabricantes; só funcionam se o jogo oferecer a opção e a GPU/versão forem compatíveis.",
     },
     {
         "id": "fps_cap",
