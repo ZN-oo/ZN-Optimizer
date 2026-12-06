@@ -116,6 +116,27 @@ class PcMarketTests(unittest.TestCase):
         self.assertEqual(params["q"], ["RTX 4060"])
         self.assertNotIn("not-a-real-key", result.get("query", ""))
 
+    def test_price_search_is_limited_to_pc_components_and_peripherals(self):
+        self.assertTrue(pc_market.is_pc_product_query("RTX 4060 8GB"))
+        self.assertTrue(pc_market.is_pc_product_query("memória DDR5 32GB"))
+        self.assertTrue(pc_market.is_pc_product_query("monitor gamer 144Hz"))
+        self.assertFalse(pc_market.is_pc_product_query("produto aleatório"))
+        with self.assertRaises(pc_market.MarketError):
+            pc_market.search_google_shopping("produto aleatório", "not-a-real-key")
+
+    def test_foreign_currency_offers_are_not_mixed_with_brl(self):
+        payload = {
+            "shopping_results": [
+                {"title": "GPU USD", "source": "Foreign", "price": "$ 299.00",
+                 "extracted_price": 299, "product_link": "https://example.com/gpu"},
+                {"title": "GPU BRL", "source": "Brasil", "price": "R$ 1.999,00",
+                 "extracted_price": 1999, "product_link": "https://example.com/gpu-br"},
+            ]
+        }
+        result = pc_market.normalize_results(payload, "RTX")
+        self.assertEqual(result["count"], 1)
+        self.assertEqual(result["cheapest"]["store"], "Brasil")
+
     def test_missing_api_key_stops_before_network(self):
         with self.assertRaises(pc_market.MarketError):
             pc_market.search_google_shopping("RTX 4060", "")
