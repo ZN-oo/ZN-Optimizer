@@ -146,15 +146,19 @@ jobs:
           $env:QT_QPA_PLATFORM = "offscreen"
           $env:PYINSTALLER_STRICT_UNPACK_MODE = "1"
           $exePath = (Resolve-Path "dist\ZN Optimizer.exe").Path
-          $smokeProcess = Start-Process -FilePath $exePath -WorkingDirectory (Get-Location).Path -PassThru
-          Start-Sleep -Seconds 3
-          $smokeProcess.Refresh()
-          if ($smokeProcess.HasExited) {
-            throw "O ZN Optimizer encerrou durante o teste de inicialização. Código: $($smokeProcess.ExitCode)."
+          $smokeProcess = $null
+          try {
+            $smokeProcess = Start-Process -FilePath $exePath -WorkingDirectory (Get-Location).Path -PassThru
+            Start-Sleep -Seconds 4
+            $smokeProcess.Refresh()
+            if ($smokeProcess.HasExited) {
+              throw "O ZN Optimizer encerrou durante o teste de inicialização. Código: $($smokeProcess.ExitCode)."
+            }
+          } finally {
+            taskkill /IM "ZN Optimizer.exe" /T /F 2>$null | Out-Null
+            Remove-Item Env:PYINSTALLER_STRICT_UNPACK_MODE -ErrorAction SilentlyContinue
+            Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
           }
-          taskkill /IM "ZN Optimizer.exe" /T /F 2>$null | Out-Null
-          Remove-Item Env:PYINSTALLER_STRICT_UNPACK_MODE -ErrorAction SilentlyContinue
-          Remove-Item Env:QT_QPA_PLATFORM -ErrorAction SilentlyContinue
 
           $programFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
           $isccCandidates = @(
