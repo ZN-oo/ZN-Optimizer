@@ -39,6 +39,17 @@ class PerformanceDiagnosisTests(unittest.TestCase):
                            "ram_available_gb": "?", "gpu": {"util": "N/A"}})
         self.assertTrue(result)
 
+
+    def test_profile_does_not_offer_automatic_game_cache_deletion(self):
+        from core import optimizer
+        hw = {"cpu": "CPU", "cores": 6, "threads": 12, "ram_gb": 16,
+              "gpus": ["GPU"], "vram_gb": 4,
+              "disks": [{"name": "SSD", "type": "SSD"}], "tier": "mid"}
+        games = optimizer.library()
+        game = next(g for g in games if g["name"] == "FiveM")
+        profile = optimizer.plan(hw, game, "desempenho")
+        self.assertNotIn("cache", profile["actions"])
+
     def test_app_exposes_fps_lab(self):
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
             source = f.read()
