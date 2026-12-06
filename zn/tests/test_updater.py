@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_sha256_verification(self):
         payload = b'installer test bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.1.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.2.exe'
         checksum = f'{hashlib.sha256(payload).hexdigest()}  {filename}\n'.encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -75,7 +75,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_bad_sha256_is_rejected(self):
         payload = b'wrong bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.1.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.2.exe'
         checksum = ('0' * 64 + '  ' + filename + '\n').encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -94,14 +94,23 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn("'repository': 'ZN-oo/ZN-Optimizer'", source)
         self.assertIn('QTimer.singleShot(4500, s.auto_check_updates)', source)
 
-    def test_dark_titlebar_uses_windows_compatibility_paths(self):
+    def test_custom_titlebar_replaces_windows_native_caption(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
-        self.assertIn('set_preferred_mode(2)', source)
-        self.assertIn('allow_dark_window(hwnd, True)', source)
-        self.assertIn('for attribute in (20, 19):', source)
-        self.assertNotIn('if result == 0:\\n                    break', source)
-        self.assertIn('QTimer.singleShot(delay, s.apply_dark_titlebar)', source)
+        self.assertIn('Qt.Window | Qt.FramelessWindowHint', source)
+        self.assertIn('s.title_bar = WindowTitleBar(s)', source)
+        self.assertIn('class WindowTitleBar(QWidget):', source)
+        self.assertIn('def nativeEvent(s, eventType, message):', source)
+        self.assertNotIn('def apply_dark_titlebar(s):', source)
 
+
+    def test_custom_titlebar_replaces_windows_native_caption(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn('Qt.Window | Qt.FramelessWindowHint', source)
+        self.assertIn('s.title_bar = WindowTitleBar(s)', source)
+        self.assertIn('class WindowTitleBar(QWidget):', source)
+        self.assertIn('def nativeEvent(s, eventType, message):', source)
+        self.assertNotIn('def apply_dark_titlebar(s):', source)
 
 if __name__ == '__main__': unittest.main(verbosity=2)
