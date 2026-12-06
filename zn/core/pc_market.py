@@ -19,7 +19,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
-SERPAPI_ENDPOINT = "https://serpapi.com/search.json"
+SERPAPI_ENDPOINT = "https://serpapi.com/search"
 SERPAPI_SIGNUP_URL = "https://serpapi.com/"
 MAX_RESULTS = 40
 USER_AGENT = "ZN-Optimizer-PC-Market/1.0"
@@ -156,10 +156,12 @@ def product_query_from_question(question: str) -> str:
     )
     for pattern in prefixes:
         q = re.sub(pattern, "", q, flags=re.IGNORECASE).strip()
+    q = re.sub(r"^(?:pesquise|pesquisar|pesquisa|procure|procurar|compare|comparar)\\s+", "", q, flags=re.IGNORECASE)
     q = re.sub(
-        r"\b(?:está|esta|hoje|atualmente|agora|no brasil|no mercado|mais barato|mais barata|mais caro|mais cara|onde comprar)\b",
+        r"\\b(?:está|esta|hoje|atualmente|agora|no brasil|no mercado|mais barato|mais barata|mais caro|mais cara|onde comprar|menor preço|menor preco|maior preço|maior preco|preço encontrado|preco encontrado|ofertas encontradas)\\b",
         " ", q, flags=re.IGNORECASE,
     )
+    q = re.sub(r"\\b(?:o|a|dos|das|de|do|da|para)\\s+(?=RTX|GTX|RX|Ryzen|Core|GeForce|Radeon)", "", q, flags=re.IGNORECASE)
     q = re.sub(r"\s+", " ", q).strip(" ?!.,;:")
     return q or (question or "").strip()
 
@@ -173,6 +175,12 @@ def _valid_https_url(value: Any) -> str:
 
 
 def _extract_price(item: dict[str, Any]) -> float | None:
+    raw_price = str(item.get("price") or "").strip().upper()
+    # O gl=br deve retornar valores locais; não misture USD/EUR com BRL.
+    if raw_price and ("US$" in raw_price or "€" in raw_price or "£" in raw_price):
+        return None
+    if "$" in raw_price and "R$" not in raw_price:
+        return None
     value = item.get("extracted_price")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         price = float(value)
