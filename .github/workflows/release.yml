@@ -26,14 +26,32 @@ jobs:
     name: Testar, compilar instalador e publicar Release
     runs-on: windows-latest
     steps:
-      - name: Baixar o código
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref || 'main' }}
-          persist-credentials: false
+      - name: Baixar o código sem Git (compatível com repositório SHA-256)
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_TYPE -eq "tag") {
+            $sourceRef = "refs/tags/$env:REF_NAME"
+          } else {
+            $sourceRef = "refs/heads/main"
+          }
+          $archiveUrl = "https://github.com/ZN-oo/ZN-Optimizer/archive/$sourceRef.zip"
+          $zipPath = Join-Path $env:RUNNER_TEMP "zn-source.zip"
+          $extractPath = Join-Path $env:RUNNER_TEMP "zn-source"
+          Invoke-WebRequest -Uri $archiveUrl -OutFile $zipPath
+          if (-not (Test-Path $zipPath)) { throw "Não foi possível baixar o código-fonte." }
+          Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+          $sourceFolder = Get-ChildItem $extractPath -Directory | Select-Object -First 1
+          if (-not $sourceFolder) { throw "O ZIP do código-fonte está vazio." }
+          Copy-Item -Path (Join-Path $sourceFolder.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE "zn/main.py"))) {
+            throw "A pasta zn/main.py não foi encontrada após extrair o código."
+          }
 
       - name: Preparar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -90,11 +108,16 @@ jobs:
           python -m unittest discover -s tests -p "test_*.py" -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Instalar Inno Setup 6
+      - name: Verificar Inno Setup 6 no runner Windows
         shell: pwsh
         run: |
-          choco install innosetup --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $candidates = @(
+            (Join-Path ([Environment]::GetEnvironmentVariable("ProgramFiles(x86)")) "Inno Setup 6\ISCC.exe"),
+            (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup 6 não está disponível no runner Windows." }
+          Write-Host "Inno Setup encontrado: $iscc"
 
       - name: Compilar aplicativo e instalador
         shell: pwsh
