@@ -32,7 +32,7 @@ class WindowChromeTests(unittest.TestCase):
             "#09090d"
         )
         self.assertTrue(titlebar.autoFillBackground())
-        self.assertIn("#windowTitleBar {{background:#09090D;", QSS)
+        self.assertIn("#windowTitleBar {background:#09090D;", QSS)
         self.assertEqual(titlebar.title_label.text(), "ZN Optimizer")
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControl"))
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControlClose"))
