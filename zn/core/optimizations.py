@@ -93,6 +93,19 @@ GENERAL = [
         "validation": "Tecnologia documentada por fabricantes; só funciona se o jogo oferecer a opção e o PC for compatível.",
     },
     {
+        "id": "fps_cap",
+        "title": "Testar limite de FPS estável",
+        "category": "Desempenho",
+        "level": "CONDICIONAL",
+        "applies": "Jogos em que a GPU fica no limite, ou quando você quer reduzir consumo e calor",
+        "effect": "Um limite de FPS estável pode reduzir oscilações de carga, consumo e temperatura. Teste primeiro o limitador do próprio jogo.",
+        "tradeoff": "Um limite baixo demais reduz a taxa de quadros. Não aumenta o FPS máximo; escolha um valor que seu PC sustente e compare a fluidez.",
+        "action_label": "Abrir guia de limite NVIDIA",
+        "source_label": "NVIDIA Control Panel Help",
+        "source_url": "https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/nv3d/Manage_3D_Settings_%28reference%29.htm",
+        "validation": "A NVIDIA documenta o limitador de FPS e os cenários em que ele pode ajudar com energia e latência; o valor ideal depende do jogo/monitor.",
+    },
+    {
         "id": "windowed_optimizations",
         "title": "Otimizações para jogos em janela",
         "category": "Windows 11",
@@ -149,6 +162,19 @@ NVIDIA = [
         "source_label": "NVIDIA GeForce",
         "source_url": "https://www.nvidia.com/en-us/geforce/guides/system-latency-optimization-guide/",
         "validation": "A NVIDIA documenta a função e a relação com Ultra Low Latency; só vale em jogos compatíveis.",
+    },
+    {
+        "id": "nvidia_driver_low_latency",
+        "title": "NVIDIA Low Latency Mode (somente sem Reflex)",
+        "category": "NVIDIA",
+        "level": "CONDICIONAL",
+        "applies": "GPU NVIDIA em jogos sem opção NVIDIA Reflex",
+        "effect": "Reduz a quantidade de quadros que a CPU prepara na fila, priorizando latência.",
+        "tradeoff": "Se o jogo oferece NVIDIA Reflex, prefira testar Reflex no jogo; ativar também Low Latency Mode não soma os efeitos, pois Reflex sobrepõe essa função. Compare a fluidez.",
+        "action_label": "Abrir guia de latência NVIDIA",
+        "source_label": "NVIDIA GeForce",
+        "source_url": "https://www.nvidia.com/en-us/geforce/guides/system-latency-optimization-guide/",
+        "validation": "A NVIDIA explica On/Ultra e documenta que Reflex se sobrepõe ao Low Latency Mode.",
     },
     {
         "id": "nvidia_shader_cache",
@@ -241,6 +267,10 @@ COMMUNITY_SOURCES = [
 ]
 
 EXCLUDED_TWEAKS = [
+    {
+        "title": "Forçar HAGS (agendamento de GPU por hardware) ligado/desligado em todos os PCs",
+        "reason": "O benefício não é universal e depende de GPU, driver e jogo; o ZN não escolhe um estado global sem teste comparativo no próprio PC.",
+    },
     {
         "title": "Pacotes de debloat e scripts de registry baixados de redes sociais",
         "reason": "Não entram como ações automáticas: podem remover recursos importantes, alterar serviços sem diagnóstico e dificultar a reversão.",
