@@ -1506,9 +1506,11 @@ class App(QMainWindow):
             action.setObjectName('ctaP')
             action.clicked.connect(lambda _=False, data=item: s.open_optimization_action(data))
             buttons.addWidget(action)
-            source = QPushButton('Fonte: ' + item['source_label'])
-            source.clicked.connect(lambda _=False, url=item['source_url']: s.open_optimization_link(url))
-            buttons.addWidget(source)
+            source_links = item.get('source_links') or [{'label': item['source_label'], 'url': item['source_url']}]
+            for source_link in source_links:
+                source = QPushButton('Fonte: ' + source_link['label'])
+                source.clicked.connect(lambda _=False, url=source_link['url']: s.open_optimization_link(url))
+                buttons.addWidget(source)
             buttons.addStretch()
             layout.addLayout(buttons)
             s.optimization_cards.addWidget(card)
