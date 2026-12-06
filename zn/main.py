@@ -1465,10 +1465,11 @@ class App(QMainWindow):
             if widget:
                 widget.deleteLater()
 
-        items = optimizations.get_recommendations(s.hw, windows11=s.is_windows_11())
+        hw = getattr(s, 'hw', None)
+        items = optimizations.get_recommendations(hw, windows11=s.is_windows_11())
         vendors = []
-        if s.hw:
-            vendors = [str(x) for x in s.hw.get('gpus', [])]
+        if hw:
+            vendors = [str(x) for x in hw.get('gpus', [])]
         s.optimization_count.setText(f'{len(items)} recomendações · ' + (', '.join(vendors[:2]) if vendors else 'GPU ainda não identificada'))
 
         for item in items:
