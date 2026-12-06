@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_sha256_verification(self):
         payload = b'installer test bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.3.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.4.exe'
         checksum = f'{hashlib.sha256(payload).hexdigest()}  {filename}\n'.encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -75,13 +75,21 @@ class UpdaterTests(unittest.TestCase):
 
     def test_bad_sha256_is_rejected(self):
         payload = b'wrong bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.3.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.4.exe'
         checksum = ('0' * 64 + '  ' + filename + '\n').encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
                   'checksum_url': 'https://github.com/example/release/SHA256SUMS.txt'}
         with tempfile.TemporaryDirectory() as td, patch.object(updater, '_download_bytes', side_effect=[checksum, payload]):
             with self.assertRaises(updater.UpdateError): updater.download_verified_installer(update, td)
+
+    def test_app_uses_full_branded_mascot_without_duplicate_wordmark(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn('brand_wrap.setFixedHeight(132)', source)
+        self.assertIn('brand.setFixedSize(120, 120)', source)
+        self.assertIn("os.path.join('assets', 'zn_optimizer_mascot.png')", source)
+        self.assertNotIn('brand_name = QLabel(', source)
 
     def test_application_has_updates_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
@@ -96,7 +104,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_update_restart_resets_pyinstaller_environment(self):
         with tempfile.TemporaryDirectory(prefix="ZN update ' test ") as td:
-            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.3.exe")
+            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.4.exe")
             app_exe = os.path.join(td, "Program Files", "ZN Optimizer.exe")
             os.makedirs(os.path.dirname(app_exe), exist_ok=True)
             with open(installer, "wb") as f:

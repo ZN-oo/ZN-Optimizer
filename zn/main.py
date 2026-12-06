@@ -314,21 +314,20 @@ class App(QMainWindow):
         L = QHBoxLayout(root); L.setContentsMargins(0, 0, 0, 0); L.setSpacing(0)
         side = QWidget(); side.setObjectName('side'); side.setFixedWidth(204); sl = QVBoxLayout(side); sl.setContentsMargins(8, 16, 8, 14); sl.setSpacing(3)
         # Marca lateral: avatar enviado pelo usuário + wordmark compacto.
-        brand_wrap = QWidget(); brand_wrap.setFixedHeight(96)
-        brand_l = QHBoxLayout(brand_wrap); brand_l.setContentsMargins(4, 4, 4, 4); brand_l.setSpacing(9)
-        brand = QLabel(); brand.setFixedSize(82, 82); brand.setAlignment(Qt.AlignCenter)
-        brand.setStyleSheet('background:#100D1D;border:1px solid #49205C;border-radius:10px;padding:0;')
+        # Usa a arte completa enviada pelo usuário, já com o wordmark ZN OPTIMIZER integrado.
+        brand_wrap = QWidget(); brand_wrap.setFixedHeight(132)
+        brand_l = QVBoxLayout(brand_wrap); brand_l.setContentsMargins(0, 0, 0, 0); brand_l.setSpacing(0)
+        brand = QLabel(); brand.setFixedSize(120, 120); brand.setAlignment(Qt.AlignCenter)
+        brand.setStyleSheet('background:transparent;border:0;padding:0;')
         mascot_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
         if not mascot_pixmap.isNull():
-            brand.setPixmap(mascot_pixmap.scaled(78, 78, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            brand.setToolTip('ZN Optimizer — mascote oficial')
+            brand.setPixmap(mascot_pixmap.scaled(116, 116, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            brand.setToolTip('ZN Optimizer — logotipo oficial')
         else:
-            brand.setText('ZN')
-        brand_l.addWidget(brand, 0, Qt.AlignVCenter)
-        brand_name = QLabel('<span style="font-size:21px;font-weight:900;font-style:italic;color:#FF315D">ZN</span><br><span style="font-size:10px;font-weight:800;letter-spacing:2px;color:#C34BE0">OPTIMIZER</span>')
-        brand_name.setTextFormat(Qt.RichText); brand_name.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
-        brand_name.setStyleSheet('background:transparent;border:0;padding:0;')
-        brand_l.addWidget(brand_name, 1)
+            brand.setText('ZN OPTIMIZER')
+        brand_l.addStretch(1)
+        brand_l.addWidget(brand, 0, Qt.AlignHCenter)
+        brand_l.addStretch(1)
         sl.addWidget(brand_wrap)
         sep = QFrame(); sep.setFrameShape(QFrame.HLine); sep.setStyleSheet('color:#342044;'); sl.addWidget(sep)
         # Menu lateral rolável: mantém Atualizações acessível mesmo em telas menores.
