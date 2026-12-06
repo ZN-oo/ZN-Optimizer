@@ -1525,13 +1525,16 @@ class App(QMainWindow):
         favorite_row = QHBoxLayout()
         favorite_row.setSpacing(6)
         s.dash_favorite_buttons = []
-        favorites = [
-            ('FiveM', 'FM'),
-            ('Free Fire (emulador)', 'FF'),
-            ('GTA V', 'V'),
-            ('Valorant', 'VL'),
-            ('Roblox', 'RB'),
-        ]
+        state_favorites = load('state.json', {}).get('favorite_games', [])
+        available_games = {game.get('name') for game in s.lib if game.get('name')}
+        favorite_names = [name for name in state_favorites if name in available_games]
+        if not favorite_names:
+            preferred = ('FiveM', 'Free Fire (emulador)', 'GTA V', 'Valorant', 'Roblox')
+            favorite_names = [name for name in preferred if name in available_games]
+        if not favorite_names:
+            favorite_names = sorted(available_games)[:5]
+        favorites_title.setText('SEUS JOGOS FAVORITOS' if state_favorites else 'JOGOS EM DESTAQUE')
+        favorites = [(name, FAV.get(name, (name[:2].upper(), name))[0]) for name in favorite_names[:5]]
         for name, mark in favorites:
             button = QPushButton(f'{mark}\n{name}')
             button.setObjectName('fav')
@@ -1601,6 +1604,7 @@ class App(QMainWindow):
             ram_gb = vm.total / 2**30
             tier_name = TIER.get((s.hw or {}).get('tier'), 'não classificado')
             s.dash_hero.info = f"{cpu_name[:42]}  •  {gpu_names[:46]}  •  {ram_gb:.1f} GB RAM  •  PC classe {tier_name}"
+            s.dash_hero.update()
             if hasattr(s, 'dash_cpu'):
                 s.dash_cpu.set(f'{cpu:.0f}%', f'{freq:.2f} GHz' if freq else 'Frequência N/D', push=cpu)
                 gpu_util = gpu.get('util')
