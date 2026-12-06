@@ -319,7 +319,7 @@ EXCLUDED_TWEAKS = [
 
 
 def _gpu_vendors(hw: dict[str, Any] | None) -> set[str]:
-    names = hw.get("gpus", []) if isinstance(hw, dict) else []
+    names = (hw.get("gpus") or []) if isinstance(hw, dict) else []
     text = " ".join(str(name) for name in names).casefold()
     vendors: set[str] = set()
     if any(token in text for token in ("nvidia", "geforce", "rtx", "gtx")):
@@ -342,7 +342,7 @@ def get_recommendations(
             continue
         items.append(dict(item))
 
-    gpu_names = hw.get("gpus", []) if isinstance(hw, dict) else []
+    gpu_names = (hw.get("gpus") or []) if isinstance(hw, dict) else []
     items = [item for item in items if not item.get("hybrid_only") or len(gpu_names) > 1]
 
     vendors = _gpu_vendors(hw)
