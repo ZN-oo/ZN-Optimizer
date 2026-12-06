@@ -29,6 +29,16 @@ class VerifiedOptimizationsTests(unittest.TestCase):
         self.assertNotIn("windowed_optimizations", {x["id"] for x in win10})
         self.assertIn("windowed_optimizations", {x["id"] for x in win11})
 
+    def test_high_performance_gpu_preference_only_for_hybrid_systems(self):
+        single = optimizations.get_recommendations(
+            {"gpus": ["NVIDIA GeForce RTX 4060"]}, windows11=True
+        )
+        hybrid = optimizations.get_recommendations(
+            {"gpus": ["Intel UHD Graphics", "NVIDIA GeForce RTX 4060"]}, windows11=True
+        )
+        self.assertNotIn("gpu_per_app", {x["id"] for x in single})
+        self.assertIn("gpu_per_app", {x["id"] for x in hybrid})
+
     def test_nvidia_items_only_appear_for_nvidia_hardware(self):
         nvidia = optimizations.get_recommendations(
             {"gpus": ["NVIDIA GeForce RTX 4060"]}, windows11=True
@@ -74,6 +84,10 @@ class VerifiedOptimizationsTests(unittest.TestCase):
                 parsed = urlparse(item["source_url"])
                 self.assertEqual(parsed.scheme, "https")
                 self.assertTrue(parsed.netloc)
+                for link in item.get("source_links", []):
+                    source_url = urlparse(link["url"])
+                    self.assertEqual(source_url.scheme, "https")
+                    self.assertTrue(source_url.netloc)
                 self.assertIn(item["level"], ("DOCUMENTADO", "CONDICIONAL"))
 
     def test_community_references_are_labelled_as_non_proof(self):
