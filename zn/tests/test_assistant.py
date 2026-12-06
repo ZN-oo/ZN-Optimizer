@@ -121,6 +121,17 @@ class AssistantTests(unittest.TestCase):
         self.assertIn("store_api_key", source)
         self.assertIn("QDesktopServices.openUrl", source)
 
+    def test_pc_market_has_online_huggingchat_mode(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn("IA online (HuggingChat)", source)
+        self.assertIn("def market_ai_mode_changed(s, index):", source)
+        self.assertIn("def open_market_online(s, question=None):", source)
+        self.assertIn("https://huggingface.co/chat/", source)
+        self.assertIn("QApplication.clipboard().setText(q)", source)
+        self.assertIn("if selected_mode == 2:", source)
+        self.assertIn("resposta permanece no site", source)
+
     def test_application_has_help_navigation_and_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
