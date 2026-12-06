@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_sha256_verification(self):
         payload = b'installer test bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.2.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.3.exe'
         checksum = f'{hashlib.sha256(payload).hexdigest()}  {filename}\n'.encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -75,7 +75,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_bad_sha256_is_rejected(self):
         payload = b'wrong bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.2.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.3.exe'
         checksum = ('0' * 64 + '  ' + filename + '\n').encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -93,6 +93,44 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn('nav_scroll = QScrollArea()', source)
         self.assertIn("'repository': 'ZN-oo/ZN-Optimizer'", source)
         self.assertIn('QTimer.singleShot(4500, s.auto_check_updates)', source)
+
+    def test_update_restart_resets_pyinstaller_environment(self):
+        with tempfile.TemporaryDirectory(prefix="ZN update ' test ") as td:
+            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.3.exe")
+            app_exe = os.path.join(td, "Program Files", "ZN Optimizer.exe")
+            os.makedirs(os.path.dirname(app_exe), exist_ok=True)
+            with open(installer, "wb") as f:
+                f.write(b"test installer")
+
+            popen = MagicMock()
+            with patch.object(updater.sys, "platform", "win32"), \
+                 patch.object(updater.sys, "frozen", True, create=True), \
+                 patch.object(updater.sys, "executable", app_exe, create=True), \
+                 patch.object(updater.os, "getpid", return_value=4321), \
+                 patch.object(updater.subprocess, "Popen", popen):
+                updater.launch_installer_after_exit(installer, parent_pid=4321)
+
+            script = os.path.join(td, "zn_apply_update.ps1")
+            self.assertTrue(os.path.isfile(script))
+            with open(script, encoding="utf-8-sig") as f:
+                content = f.read()
+
+            self.assertIn("$env:PYINSTALLER_RESET_ENVIRONMENT = '1'", content)
+            self.assertIn("Start-Process -FilePath $installerPath", content)
+            self.assertIn("-Wait -PassThru", content)
+            self.assertIn("Start-Process -FilePath $appPath", content)
+            self.assertIn("while (Get-Process -Id $parentPid", content)
+            self.assertIn("Program Files", content)
+            self.assertIn("''", content)  # apóstrofo no caminho temporário escapado
+            self.assertFalse(os.path.exists(os.path.join(td, "zn_apply_update.cmd")))
+
+            args, kwargs = popen.call_args
+            self.assertEqual(args[0][0], "powershell.exe")
+            self.assertEqual(args[0][-2], "-File")
+            self.assertEqual(args[0][-1], script)
+            self.assertEqual(kwargs["cwd"], td)
+            self.assertTrue(kwargs["close_fds"])
+
 
     def test_custom_titlebar_replaces_windows_native_caption(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
