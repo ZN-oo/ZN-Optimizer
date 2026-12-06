@@ -84,7 +84,7 @@ def test_optimizer_apply_restore(temp_app):
     games = optimizer.library()
     game = next(g for g in games if g['name'] == 'FiveM')
     result = optimizer.apply(game, ['priority'])
-    check(any('Prioridade alta' in line for line in result), 'Ação de prioridade não retornou status')
+    check(any('Prioridade acima do normal' in line for line in result), 'Ação de prioridade não retornou status')
     state = common.load('state.json', {})
     check(bool(state.get('active')), 'Backup da otimização não foi marcado como ativo')
     restored = optimizer.restore()
