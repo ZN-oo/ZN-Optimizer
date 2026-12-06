@@ -1,5 +1,10 @@
 from pathlib import Path
+import os
 import unittest
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets'
@@ -28,6 +33,17 @@ class LogoIntegrationTests(unittest.TestCase):
         self.assertNotIn('DwmSetWindowAttribute', source)
         self.assertNotIn('apply_dark_titlebar', source)
         self.assertIn('resource_path(', source)
+
+    def test_logo_and_ico_are_decodable_by_qt(self):
+        app = QApplication.instance() or QApplication([])
+        mascot = QPixmap(str(ASSETS / 'zn_optimizer_mascot.png'))
+        self.assertFalse(mascot.isNull(), 'O PNG da marca precisa ser decodificável pelo Qt')
+        self.assertGreater(mascot.width(), 0)
+        self.assertGreater(mascot.height(), 0)
+
+        icon = QIcon(str(ASSETS / 'zn_optimizer.ico'))
+        self.assertFalse(icon.isNull(), 'O ícone do Windows precisa ser decodificável pelo Qt')
+        self.assertFalse(icon.pixmap(32, 32).isNull())
 
     def test_build_embeds_windows_icon(self):
         build = (ROOT / 'build.bat').read_text(encoding='utf-8')
