@@ -101,6 +101,9 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn('s.title_bar = WindowTitleBar(s)', source)
         self.assertIn('class WindowTitleBar(QWidget):', source)
         self.assertIn('def nativeEvent(s, eventType, message):', source)
+        self.assertIn('def enable_native_resize_frame(s):', source)
+        self.assertIn('WS_THICKFRAME = 0x00040000', source)
+        self.assertIn('style = (style | WS_THICKFRAME', source)
         self.assertNotIn('def apply_dark_titlebar(s):', source)
 
 
