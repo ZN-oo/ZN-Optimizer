@@ -131,3 +131,16 @@ O Laboratório não mede FPS universalmente dentro de todos os jogos. CPU e RAM 
 - AMD — Radeon Super Resolution e relação com FSR: https://www.amd.com/pt/products/software/adrenalin/radeon-super-resolution.html
 
 Execute a suíte local com `py -m unittest discover -s tests -p "test_*.py" -v`.
+
+
+## Compilação e publicação automáticas pelo GitHub Actions
+
+O workflow `.github/workflows/release.yml` compila o aplicativo em um runner Windows do GitHub, executa os testes, instala o Inno Setup 6, gera o instalador e o `SHA256SUMS.txt`, e publica os dois arquivos na Release.
+
+Para publicar manualmente uma versão sem compilar no computador local:
+1. Abra a aba **Actions** do repositório.
+2. Selecione **Build and publish ZN Optimizer**.
+3. Clique em **Run workflow**, escolha a branch `main` e informe a versão correspondente a `APP_VERSION` e `MyAppVersion`.
+4. Aguarde o workflow terminar. A Release será criada/atualizada automaticamente com o Setup e o checksum.
+
+O workflow também aceita o envio de uma tag `vX.Y.Z` para automatizar futuras compilações. Ele interrompe a execução se a versão solicitada, a versão do atualizador e a versão do instalador forem diferentes.
