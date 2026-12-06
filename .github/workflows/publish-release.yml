@@ -107,8 +107,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m compileall -q .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -p "test_*.py" -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p "test_*.py" -v *> test-output.txt
+          $testExit = $LASTEXITCODE
+          Get-Content test-output.txt -Tail 100
+          if ($testExit -ne 0) { exit $testExit }
 
       - name: Verificar Inno Setup 6 no runner Windows
         shell: pwsh
