@@ -2,7 +2,7 @@ import sys, os, time, html, platform, psutil
 from collections import deque
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QScrollArea)
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QRectF, QPoint
-from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon
+from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QLinearGradient, QPainterPath, QPixmap, QImage, QFont, QRadialGradient, QIcon, QPalette
 from core import hardware, cleaner, optimizer, wallpaper, assistant as ai_assistant, updater, performance
 from core.common import load, save, log, fmt, APP
 
@@ -226,6 +226,11 @@ class WindowTitleBar(QWidget):
         s.setObjectName('windowTitleBar')
         s.setFixedHeight(s.HEIGHT)
         s.setAttribute(Qt.WA_StyledBackground, True)
+        # Fundo explícito na paleta além do QSS: o tom não depende do tema do Windows.
+        bar_palette = s.palette()
+        bar_palette.setColor(QPalette.ColorRole.Window, QColor('#09090D'))
+        s.setPalette(bar_palette)
+        s.setAutoFillBackground(True)
 
         layout = QHBoxLayout(s)
         layout.setContentsMargins(10, 0, 0, 0)
