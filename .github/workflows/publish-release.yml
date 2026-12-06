@@ -8,8 +8,6 @@ on:
       - main
     tags:
       - "v*"
-    paths:
-      - ".github/workflows/publish-release.yml"
   workflow_dispatch:
     inputs:
       version:
