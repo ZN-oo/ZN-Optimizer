@@ -50,3 +50,16 @@ Para publicar a versão:
 - Tag da Release: `v1.2.0`
 - Instalador: `ZN_Optimizer_Setup_1.2.0.exe`
 - Hashes: `SHA256SUMS.txt` gerado pelo `build_installer.bat`
+
+
+## Build e Release automáticos
+
+O repositório possui o workflow `.github/workflows/release.yml`. Ele executa os testes, compila o EXE e o Setup em Windows, gera o SHA-256 e publica os dois arquivos na Release.
+
+Para a primeira publicação ou para iniciar uma versão sem criar uma tag manualmente:
+1. Abra **Actions** no GitHub.
+2. Selecione **Build and publish ZN Optimizer**.
+3. Clique em **Run workflow**, escolha `main` e informe a versão exata configurada em `core/updater.py` e `installer/ZN_Optimizer.iss`.
+4. O workflow cria/atualiza a Release e anexa o Setup e o SHA256SUMS.txt.
+
+Também é possível disparar o workflow enviando uma tag `vX.Y.Z`.
