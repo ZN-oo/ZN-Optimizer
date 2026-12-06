@@ -369,6 +369,45 @@ class App(QMainWindow):
         psutil.cpu_percent(); s.t = QTimer(s); s.t.timeout.connect(s.tick); s.t.start(1000)
         QTimer.singleShot(4500, s.auto_check_updates)
 
+    def showEvent(s, event):
+        super().showEvent(event)
+        if sys.platform == 'win32':
+            QTimer.singleShot(0, s.enable_native_resize_frame)
+
+    def enable_native_resize_frame(s):
+        # Reativa somente o estilo de redimensionamento do Windows, sem restaurar o título nativo.
+        if sys.platform != 'win32':
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.WinDLL('user32', use_last_error=True)
+            hwnd = wintypes.HWND(int(s.winId()))
+            get_style = user32.GetWindowLongPtrW
+            get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+            get_style.restype = ctypes.c_ssize_t
+            set_style = user32.SetWindowLongPtrW
+            set_style.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+            set_style.restype = ctypes.c_ssize_t
+
+            GWL_STYLE = -16
+            WS_THICKFRAME = 0x00040000
+            WS_SYSMENU = 0x00080000
+            WS_MINIMIZEBOX = 0x00020000
+            WS_MAXIMIZEBOX = 0x00010000
+            WS_CAPTION = 0x00C00000
+
+            style = int(get_style(hwnd, GWL_STYLE))
+            style = (style | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX) & ~WS_CAPTION
+            set_style(hwnd, GWL_STYLE, style)
+
+            user32.SetWindowPos(
+                hwnd, None, 0, 0, 0, 0,
+                0x0027  # SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED
+            )
+        except Exception as exc:
+            log(f'Não foi possível ativar o redimensionamento nativo: {exc}')
+
     def nativeEvent(s, eventType, message):
         # A moldura continua redimensionável e arrastável apesar de ser personalizada.
         # WM_NCHITTEST permite ao Windows tratar bordas, cantos e a área de arraste.
