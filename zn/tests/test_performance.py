@@ -54,7 +54,8 @@ class PerformanceDiagnosisTests(unittest.TestCase):
         with open(os.path.join(ROOT, "main.py"), encoding="utf-8") as f:
             source = f.read()
         self.assertIn("def p_perf(s):", source)
-        self.assertIn("Laboratório FPS", source)
+        self.assertIn("Hardware Monitor", source)
+        self.assertIn("ZN FPS LAB", source)
         self.assertIn("def compare_fps(s):", source)
         self.assertIn("def analyze_perf(s):", source)
 
