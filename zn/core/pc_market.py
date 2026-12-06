@@ -156,12 +156,12 @@ def product_query_from_question(question: str) -> str:
     )
     for pattern in prefixes:
         q = re.sub(pattern, "", q, flags=re.IGNORECASE).strip()
-    q = re.sub(r"^(?:pesquise|pesquisar|pesquisa|procure|procurar|compare|comparar)\\s+", "", q, flags=re.IGNORECASE)
+    q = re.sub(r"^(?:pesquise|pesquisar|pesquisa|procure|procurar|compare|comparar)\s+", "", q, flags=re.IGNORECASE)
     q = re.sub(
-        r"\\b(?:está|esta|hoje|atualmente|agora|no brasil|no mercado|mais barato|mais barata|mais caro|mais cara|onde comprar|menor preço|menor preco|maior preço|maior preco|preço encontrado|preco encontrado|ofertas encontradas)\\b",
+        r"\b(?:está|esta|hoje|atualmente|agora|no brasil|no mercado|mais barato|mais barata|mais caro|mais cara|onde comprar|menor preço|menor preco|maior preço|maior preco|preço encontrado|preco encontrado|ofertas encontradas)\\b",
         " ", q, flags=re.IGNORECASE,
     )
-    q = re.sub(r"\\b(?:o|a|dos|das|de|do|da|para)\\s+(?=RTX|GTX|RX|Ryzen|Core|GeForce|Radeon)", "", q, flags=re.IGNORECASE)
+    q = re.sub(r"\b(?:o|a|dos|das|de|do|da|para)\s+(?=RTX|GTX|RX|Ryzen|Core|GeForce|Radeon)", "", q, flags=re.IGNORECASE)
     q = re.sub(r"\s+", " ", q).strip(" ?!.,;:")
     return q or (question or "").strip()
 
