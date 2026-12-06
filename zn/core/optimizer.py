@@ -82,7 +82,7 @@ def apply(g, ids):
             if str(p.pid) in b['prio']: continue
             try: b['prio'][str(p.pid)] = p.nice(); p.nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS); n += 1
             except Exception: pass
-        msgs.append(f'Prioridade alta em {n} processo(s) do jogo (abra o jogo antes, se 0).')
+        msgs.append(f'Prioridade acima do normal em {n} processo(s) do jogo (abra o jogo antes, se 0).')
     if 'cache' in ids:
         n = 0
         for d in g.get('cache_dirs', []):
