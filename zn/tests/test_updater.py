@@ -64,7 +64,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_sha256_verification(self):
         payload = b'installer test bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.7.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.8.exe'
         checksum = f'{hashlib.sha256(payload).hexdigest()}  {filename}\n'.encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -75,7 +75,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_bad_sha256_is_rejected(self):
         payload = b'wrong bytes'
-        filename = 'ZN_Optimizer_Setup_1.2.7.exe'
+        filename = 'ZN_Optimizer_Setup_1.2.8.exe'
         checksum = ('0' * 64 + '  ' + filename + '\n').encode()
         update = {'is_update': True, 'installable': True, 'installer_name': filename,
                   'installer_url': 'https://github.com/example/release/installer.exe',
@@ -105,6 +105,17 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn("Desenvolvido por", source)
         self.assertIn("add('⌂', 'Início', lambda: s.go(0), 0)", source)
 
+    def test_application_has_new_pc_market_ai_page(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn("add('◈', 'ZN PC Market AI', lambda: s.go(8), 8)", source)
+        self.assertIn("s.p_market", source)
+        self.assertIn("def search_market_prices(s):", source)
+        self.assertIn("def send_market_question(s, question=None):", source)
+        self.assertIn("market_cheapest", source)
+        self.assertIn("market_highest", source)
+        self.assertIn("DPAPI", source)
+
     def test_application_has_updates_page(self):
         with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
             source = f.read()
@@ -118,7 +129,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_update_restart_resets_pyinstaller_environment(self):
         with tempfile.TemporaryDirectory(prefix="ZN update ' test ") as td:
-            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.7.exe")
+            installer = os.path.join(td, "ZN_Optimizer_Setup_1.2.8.exe")
             app_exe = os.path.join(td, "Program Files", "ZN Optimizer.exe")
             os.makedirs(os.path.dirname(app_exe), exist_ok=True)
             with open(installer, "wb") as f:
