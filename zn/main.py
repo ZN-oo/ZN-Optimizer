@@ -1529,11 +1529,11 @@ class App(QMainWindow):
             ('FiveM', 'FM'),
             ('Free Fire (emulador)', 'FF'),
             ('GTA V', 'V'),
-            ('Minecraft', 'MC'),
+            ('Valorant', 'VL'),
             ('Roblox', 'RB'),
         ]
         for name, mark in favorites:
-            button = QPushButton(f'<b>{mark}</b>\n{name}')
+            button = QPushButton(f'{mark}\n{name}')
             button.setObjectName('fav')
             button.setMinimumHeight(75)
             button.setMinimumWidth(58)
@@ -1592,7 +1592,7 @@ class App(QMainWindow):
         return max(sc, 0), why
     def upd_dash(s, du):
         vm = psutil.virtual_memory()
-        cpu = psutil.cpu_percent(interval=None)
+        cpu = s.cpuh[-1] if s.cpuh else psutil.cpu_percent(interval=None)
         freq = cpu_ghz()
         gpu = s.latest_gpu if isinstance(s.latest_gpu, dict) else {}
         if hasattr(s, 'dash_hero'):
@@ -1613,10 +1613,10 @@ class App(QMainWindow):
                 gpu_temp = gpu.get('temp')
                 s.dash_gpu_temp.set(f'{gpu_temp:.0f}°C' if gpu_temp is not None else 'N/D',
                                     'Sensor NVIDIA' if gpu_temp is not None else 'Sensor indisponível')
-                if isinstance(s.ping, (int, float)):
+                if isinstance(s.ping, (int, float)) and not isinstance(s.ping, bool):
                     s.dash_network.set('Conectado', f'{s.ping:.0f} ms · teste TCP', push=s.ping, color='#45D483')
-                elif s.ping is None:
-                    s.dash_network.set('N/D', 'Aguardando teste de conexão', push=None)
+                elif s.ping is False:
+                    s.dash_network.set('Verificando…', 'Teste de conexão em andamento', push=None)
                 else:
                     s.dash_network.set('Sem leitura', 'Teste de conexão indisponível', push=None)
                 s.dash_temp_files.set(fmt(s.tmp) if s.tmp is not None else 'Analisando…',
