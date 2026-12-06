@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-APP_VERSION = "1.2.4"
+APP_VERSION = "1.2.5"
 USER_AGENT = "ZN-Optimizer-Updater/1.1"
 ALLOWED_DOWNLOAD_HOSTS = {
     "github.com",
@@ -173,7 +173,7 @@ def _powershell_literal(value: str) -> str:
 
 
 def launch_installer_after_exit(installer_path: str, parent_pid: int | None = None) -> None:
-    """Agenda o setup e reinicia o app como uma instância PyInstaller independente."""
+    """Agenda o setup, solicita elevação UAC e reinicia o ZN mesmo se houver falha."""
     if sys.platform != "win32":
         raise UpdateError("A instalação automática só está disponível no Windows.")
     if not getattr(sys, "frozen", False):
@@ -186,54 +186,85 @@ def launch_installer_after_exit(installer_path: str, parent_pid: int | None = No
     app_exe = Path(sys.executable).resolve()
     pid = int(parent_pid or os.getpid())
     script = installer.parent / "zn_apply_update.ps1"
+    log_file = installer.parent / "zn_update.log"
 
-    # O PowerShell aguarda o fechamento do app, executa o Inno Setup e inicia
-    # a nova versão com PYINSTALLER_RESET_ENVIRONMENT=1. Sem isso, o processo
-    # novo pode herdar a pasta _MEI da versão antiga, que é apagada ao encerrar.
+    # O script espera o ZN fechar, eleva SOMENTE o Setup via UAC, instala,
+    # reinicia o app sem herdar a pasta _MEI antiga e registra cada etapa.
     content = f"""$ErrorActionPreference = 'Stop'
 $parentPid = {pid}
 $appPath = {_powershell_literal(str(app_exe))}
 $installerPath = {_powershell_literal(str(installer))}
+$logPath = {_powershell_literal(str(log_file))}
 
-while (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) {{
-    Start-Sleep -Milliseconds 500
+function Write-UpdateLog([string]$message) {{
+    try {{
+        $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $message"
+        Add-Content -LiteralPath $logPath -Value $line -Encoding UTF8
+    }} catch {{ }}
 }}
 
-$setup = Start-Process -FilePath $installerPath -ArgumentList @(
-    '/VERYSILENT',
-    '/SUPPRESSMSGBOXES',
-    '/NORESTART',
-    '/CLOSEAPPLICATIONS'
-) -Wait -PassThru
-
-if ($setup.ExitCode -ne 0) {{
-    exit $setup.ExitCode
+function Restart-ZN {{
+    if (Test-Path -LiteralPath $appPath) {{
+        $env:PYINSTALLER_RESET_ENVIRONMENT = '1'
+        Start-Process -FilePath $appPath -WorkingDirectory (Split-Path -Parent $appPath)
+        Write-UpdateLog "Aplicativo reaberto: $appPath"
+    }} else {{
+        Write-UpdateLog "ERRO: executável do ZN não encontrado para reabrir: $appPath"
+    }}
 }}
 
-# Força uma extração _MEI nova para a instância que acabou de ser instalada.
-$env:PYINSTALLER_RESET_ENVIRONMENT = '1'
-Start-Process -FilePath $appPath -WorkingDirectory (Split-Path -Parent $appPath)
-exit 0
-"""
-    script.write_text(content, encoding="utf-8-sig")
-    flags = (
-        getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-    )
-    subprocess.Popen(
-        [
-            "powershell.exe",
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-WindowStyle",
-            "Hidden",
-            "-File",
-            str(script),
-        ],
-        cwd=str(script.parent),
-        creationflags=flags,
-        close_fds=True,
-    )
+Write-UpdateLog "Atualização iniciada. Instalador: $installerPath"
+try {{
+    $deadline = (Get-Date).AddMinutes(3)
+    while (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) {{
+        if ((Get-Date) -gt $deadline) {{
+            throw "O ZN Optimizer não fechou dentro do tempo esperado."
+        }}
+        Start-Sleep -Milliseconds 400
+    }}
+    Write-UpdateLog "Processo antigo fechado."
+
+    # O Inno Setup exige administrador. -Verb RunAs solicita confirmação UAC
+    # ao usuário antes de substituir os arquivos em Program Files.
+    $setup = Start-Process -FilePath $installerPath -ArgumentList @(
+        '/VERYSILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+        '/CLOSEAPPLICATIONS'
+    ) -Verb RunAs -Wait -PassThru
+
+    Write-UpdateLog "Instalador finalizado com código: $($setup.ExitCode)"
+    if ($setup.ExitCode -ne 0) {{
+        throw "O instalador terminou com código $($setup.ExitCode)."
+    }}
+
+    Restart-ZN
+    Write-UpdateLog "Atualização concluída com sucesso."
+    exit 0
+}} catch {{
+    $message = $_.Exception.Message
+    Write-UpdateLog "FALHA: $message"
+
+    # Se o UAC for cancelado ou o Setup falhar, abre novamente a versão anterior.
+    try {{
+        Restart-ZN
+    }} catch {{
+        Write-UpdateLog "Falha ao reabrir o ZN: $($_.Exception.Message)"
+    }}
+
+    try {{
+        Add-Type -AssemblyName System.Windows.Forms
+        $body = "A atualização não foi concluída." + [Environment]::NewLine + [Environment]::NewLine +
+            $message + [Environment]::NewLine + [Environment]::NewLine +
+            "O ZN tentou reabrir a versão anterior." + [Environment]::NewLine + "Log: $logPath"
+        [System.Windows.Forms.MessageBox]::Show(
+            $body,
+            "ZN Optimizer - Atualização",
+            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxIcon]::Warning
+        ) | Out-Null
+    }} catch {{
+        Write-UpdateLog "Não foi possível mostrar a mensagem de erro."
+    }}
+    exit 1
+}}
