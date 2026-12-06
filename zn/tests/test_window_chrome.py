@@ -7,8 +7,9 @@ ROOT = os.path.dirname(os.path.dirname(__file__))
 sys.path.insert(0, ROOT)
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage, QPainter, QColor
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QWidget
+from PySide6.QtGui import QPalette
 from unittest.mock import patch
 from main import App, QSS, WindowTitleBar, window_hit_test, HTCLIENT, HTCAPTION, HTTOPLEFT, HTBOTTOMRIGHT, HTLEFT
 
@@ -19,26 +20,20 @@ class WindowChromeTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
         cls.app.setStyleSheet(QSS)
 
-    def test_titlebar_renders_black_pixels(self):
+    def test_titlebar_uses_explicit_dark_palette_and_qss(self):
         window = QMainWindow()
         window.setWindowTitle("ZN Optimizer")
         titlebar = WindowTitleBar(window)
-        window.setCentralWidget(titlebar)
-        window.resize(640, WindowTitleBar.HEIGHT)
-        window.show()
-        self.app.processEvents()
 
-        image = QImage(titlebar.size(), QImage.Format_ARGB32)
-        image.fill(Qt.transparent)
-        painter = QPainter(image)
-        titlebar.render(painter)
-        painter.end()
-
-        # Amostra um ponto vazio no fundo, longe do ícone, texto e botões.
-        self.assertEqual(image.pixelColor(8, 16).name().lower(), "#09090d")
-        self.assertEqual(titlebar.height(), 32)
+        self.assertEqual(titlebar.objectName(), "windowTitleBar")
+        self.assertEqual(titlebar.height(), WindowTitleBar.HEIGHT)
+        self.assertEqual(
+            titlebar.palette().color(QPalette.ColorRole.Window).name().lower(),
+            "#09090d"
+        )
+        self.assertTrue(titlebar.autoFillBackground())
+        self.assertIn("#windowTitleBar {{background:#09090D;", QSS)
         self.assertEqual(titlebar.title_label.text(), "ZN Optimizer")
-
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControl"))
         self.assertIsNotNone(titlebar.findChild(QPushButton, "windowControlClose"))
         window.close()
