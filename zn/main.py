@@ -900,14 +900,30 @@ class App(QMainWindow):
         chat_title.setStyleSheet('font-size:11px;font-weight:900;color:#E6C6F0;background:transparent;')
         header.addWidget(chat_title); header.addStretch()
         cfg = load('state.json', {}).get('ai_settings', {})
-        s.market_mode = QComboBox(); s.market_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)'])
-        s.market_mode.setCurrentIndex(1 if cfg.get('mode') == 'ollama' else 0); s.market_mode.setMinimumWidth(190); header.addWidget(s.market_mode)
-        s.market_model = QLineEdit(cfg.get('model', 'qwen2.5:3b')); s.market_model.setMaximumWidth(120); header.addWidget(s.market_model)
-        s.market_endpoint = QLineEdit(cfg.get('endpoint', 'http://127.0.0.1:11434/api/chat')); s.market_endpoint.setMaximumWidth(220); header.addWidget(s.market_endpoint)
+        s.market_mode = QComboBox()
+        s.market_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)', 'IA online (HuggingChat)'])
+        saved_mode = cfg.get('mode', 'offline')
+        s.market_mode.setCurrentIndex({'offline': 0, 'ollama': 1, 'huggingchat': 2}.get(saved_mode, 0))
+        s.market_mode.setMinimumWidth(190)
+        header.addWidget(s.market_mode)
+        s.market_model = QLineEdit(cfg.get('model', 'qwen2.5:3b'))
+        s.market_model.setMaximumWidth(120)
+        header.addWidget(s.market_model)
+        s.market_endpoint = QLineEdit(cfg.get('endpoint', 'http://127.0.0.1:11434/api/chat'))
+        s.market_endpoint.setMaximumWidth(220)
+        header.addWidget(s.market_endpoint)
+        s.market_online_btn = QPushButton('Abrir IA online')
+        s.market_online_btn.setObjectName('ctaP')
+        s.market_online_btn.clicked.connect(s.open_market_online)
+        header.addWidget(s.market_online_btn)
+        s.market_online_btn.hide()
         cv.addLayout(header)
-        ai_note = QLabel('Offline: base integrada. Ollama: modelo generativo instalado no seu PC. Quando você perguntar preços e houver uma chave configurada, os resultados online serão fornecidos como contexto à IA.')
-        ai_note.setWordWrap(True); ai_note.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
-        cv.addWidget(ai_note)
+        s.market_ai_note = QLabel('Offline: usa a base integrada. Ollama: executa um modelo no seu PC. IA online: abre o HuggingChat no navegador e copia sua pergunta; a resposta fica no site e não retorna automaticamente ao ZN. As buscas de preços continuam no painel acima.')
+        s.market_ai_note.setWordWrap(True)
+        s.market_ai_note.setStyleSheet('font-size:10px;color:#A99BB8;background:transparent;')
+        cv.addWidget(s.market_ai_note)
+        s.market_mode.currentIndexChanged.connect(s.market_ai_mode_changed)
+        s.market_ai_mode_changed(s.market_mode.currentIndex())
         s.market_history = []
         s.market_chat = QTextEdit(); s.market_chat.setReadOnly(True); s.market_chat.setMinimumHeight(180)
         s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b> · Pergunte sobre CPU, GPU, RAM, placa-mãe, fonte, SSD, montagem, upgrades, compatibilidade, Windows, jogos, temperatura, rede, custo-benefício ou preços de peças.</p>')
@@ -1021,16 +1037,49 @@ class App(QMainWindow):
         if link:
             QDesktopServices.openUrl(QUrl(str(link)))
 
+    def market_ai_mode_changed(s, index):
+        online = index == 2
+        local = index == 1
+        s.market_model.setVisible(local)
+        s.market_endpoint.setVisible(local)
+        s.market_online_btn.setVisible(online)
+        if online:
+            s.market_ai_note.setText('IA online pelo HuggingChat: ao enviar sua pergunta, o ZN copia o texto e abre o chat no navegador. Cole a pergunta no site. A conversa e a resposta ficam no HuggingChat; não são importadas automaticamente para esta janela. Não envie senhas, tokens ou dados pessoais.')
+            s.market_status.setText('● IA online disponível no navegador')
+        elif local:
+            s.market_ai_note.setText('Ollama: a IA é executada localmente no seu PC. Confirme se o Ollama está aberto e se o modelo informado já foi baixado. As buscas de preços continuam no painel acima.')
+            s.market_status.setText('● Modo local selecionado')
+        else:
+            s.market_ai_note.setText('Ajuda integrada: responde usando a base offline do ZN. As buscas de preços continuam no painel acima.')
+            s.market_status.setText('● Modo offline selecionado')
+
+    def open_market_online(s, question=None):
+        q = (question if question is not None else s.market_input.text()).strip()
+        if q:
+            QApplication.clipboard().setText(q)
+            s.market_chat.append('<p style="color:#D9B2F2"><b>ZN PC Market AI</b><br>Pergunta copiada para a área de transferência. O HuggingChat vai abrir no navegador; cole o texto no campo da conversa. A resposta permanece no site e não é importada automaticamente para o ZN.</p>')
+        QDesktopServices.openUrl(QUrl('https://huggingface.co/chat/'))
+
     def send_market_question(s, question=None):
         q = (question if question is not None else s.market_input.text()).strip()
         if not q:
+            return
+        selected_mode = s.market_mode.currentIndex()
+        if selected_mode == 2:
+            state = load('state.json', {})
+            state['ai_settings'] = {'mode': 'huggingchat'}
+            save('state.json', state)
+            s.market_input.clear()
+            s.market_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
+            s.market_status.setText('● Abrindo IA online no navegador')
+            s.open_market_online(q)
             return
         s.market_input.clear()
         s.market_chat.append(f'<p style="color:#F0D9FF"><b>Você</b><br>{html.escape(q)}</p>')
         s.market_status.setText('● Consultando...')
         s.market_send_btn.setEnabled(False)
         s.market_mode.setEnabled(False)
-        mode = 'ollama' if s.market_mode.currentIndex() == 1 else 'offline'
+        mode = 'ollama' if selected_mode == 1 else 'offline'
         model = s.market_model.text().strip()
         endpoint = s.market_endpoint.text().strip()
         state = load('state.json', {})
