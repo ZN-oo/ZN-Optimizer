@@ -107,3 +107,27 @@ A opção **Atualizações** aparece no menu lateral, dentro da seção **Sistem
 ## Versão 1.1.2
 - Janela personalizada de aviso de Release inexistente, usando a arte `assets/update_not_found.webp`.
 - Botões invisíveis e clicáveis sobre as áreas OK e fechar da arte.
+
+
+## Versão 1.2.0 — ZN FPS Lab
+
+- Nova página **Laboratório FPS** com monitoramento de CPU e RAM e, quando o driver NVIDIA fornece sensores via `nvidia-smi`, uso/temperatura/VRAM da GPU.
+- Diagnóstico orientativo para possíveis limites de CPU, GPU, RAM e memória de vídeo.
+- Abre as páginas oficiais de Configurações do Windows para Modo de Jogo, preferência de GPU por aplicativo e Capturas.
+- Comparação manual de FPS antes/depois usando o contador do próprio jogo.
+- O Game Booster usa prioridade **Acima do normal**, em vez de prioridade Alta.
+- A limpeza automática do cache do jogo foi removida do perfil recomendado; caches podem precisar ser recriados e provocar carregamentos iniciais mais lentos.
+- A recomendação de plano Alto desempenho informa o custo de consumo/temperatura; o usuário continua escolhendo e pode desfazer.
+
+### Limitações e interpretação
+
+O Laboratório não mede FPS universalmente dentro de todos os jogos. CPU e RAM são métricas do sistema; a leitura dedicada da GPU integrada atualmente usa `nvidia-smi` e, portanto, não fornece telemetria equivalente em todas as placas AMD/Intel. Use o contador do jogo e compare a mesma cena, resolução, duração e configurações antes/depois. Nenhum ajuste garante aumento fixo de FPS.
+
+### Referências oficiais consultadas
+
+- Microsoft — otimizações para jogos em janela e preferência de GPU por aplicativo: https://support.microsoft.com/pt-br/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11
+- Microsoft — dicas para melhorar o desempenho do Windows: https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows
+- NVIDIA — drivers GeForce Game Ready: https://www.nvidia.com/pt-br/geforce/game-ready-drivers/
+- AMD — Radeon Super Resolution e relação com FSR: https://www.amd.com/pt/products/software/adrenalin/radeon-super-resolution.html
+
+Execute a suíte local com `py -m unittest discover -s tests -p "test_*.py" -v`.
