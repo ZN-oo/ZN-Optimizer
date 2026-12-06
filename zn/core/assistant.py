@@ -132,6 +132,13 @@ def offline_answer(question: str, context: dict[str, Any] | None = None) -> str:
     energy_answer = _energy_cost_answer(question)
     if energy_answer:
         return energy_answer
+    # Perguntas de compra/preço têm prioridade sobre tópicos genéricos de GPU/CPU.
+    price_terms = ("preço", "preco", "quanto custa", "custo-benefício", "custo beneficio",
+                   "custo-beneficio", "orçamento", "orcamento", "vale a pena", "compensa comprar")
+    if any(term in q for term in price_terms):
+        return ("Posso ajudar a comparar custos e benefícios, mas não tenho acesso a preços ou estoque em tempo real. "
+                "Informe seu orçamento, os modelos exatos e os preços/links das opções. Também diga o restante do seu PC "
+                "e o uso principal para eu avaliar compatibilidade, desempenho esperado, consumo e custos extras.")
     # Busca por intenção com correspondência de palavras/expressões.
     best = None
     best_score = 0
@@ -156,10 +163,6 @@ def offline_answer(question: str, context: dict[str, Any] | None = None) -> str:
                 if windows: facts.append(f"Sistema: {windows}")
                 tail = "\n\nDados disponíveis do seu PC: " + "; ".join(facts) + "."
         return best + tail
-    if any(term in q for term in ("preço", "preco", "custo", "benefício", "beneficio", "orçamento", "orcamento", "comprar", "vale a pena")):
-        return ("Posso ajudar a comparar custos e benefícios, mas não tenho acesso a preços ou estoque em tempo real. "
-                "Informe seu orçamento, os modelos exatos e os preços/links das opções. Também diga o restante do seu PC "
-                "e o uso principal para eu avaliar compatibilidade, desempenho esperado, consumo e custos extras.")
     return ("Ainda não encontrei uma orientação pronta na base offline para essa pergunta específica, mas posso ajudar "
             "com hardware, compatibilidade, montagem, upgrades, Windows, drivers, jogos, desempenho, temperaturas, "
             "rede, periféricos e custo-benefício. Para perguntas mais abertas e detalhadas, escolha IA generativa local (Ollama).\n\n"
