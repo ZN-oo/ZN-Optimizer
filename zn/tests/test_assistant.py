@@ -27,6 +27,51 @@ class AssistantTests(unittest.TestCase):
                 answer = assistant.offline_answer(question)
                 self.assertIn(expected.lower(), answer.lower())
 
+    def test_pc_cost_benefit_upgrade_topic(self):
+        answer = assistant.offline_answer("Qual upgrade tem melhor custo-benefício para meu PC?")
+        self.assertIn("orçamento", answer.lower())
+        self.assertIn("compatibilidade", answer.lower())
+        self.assertIn("preços", answer.lower())
+
+    def test_pc_component_compatibility_topic(self):
+        answer = assistant.offline_answer("Minha placa-mãe DDR4 é compatível com uma memória DDR5?")
+        self.assertIn("DDR4", answer)
+        self.assertIn("DDR5", answer)
+        self.assertIn("placa-mãe", answer)
+
+    def test_energy_cost_calculation(self):
+        answer = assistant.offline_answer("Meu PC consome 300W por 5h/dia, 30 dias, tarifa R$ 0,90/kWh")
+        self.assertIn("45.00 kWh", answer)
+        self.assertIn("R$ 40.50", answer)
+
+    def test_energy_cost_explains_missing_data(self):
+        answer = assistant.offline_answer("Como calculo o gasto de energia do PC?")
+        self.assertIn("R$/kWh", answer)
+
+    def test_general_pc_prompt_and_price_caution(self):
+        self.assertIn("assistente geral de informática", assistant.SYSTEM_PROMPT.lower())
+        self.assertIn("preços", assistant.SYSTEM_PROMPT.lower())
+        answer = assistant.offline_answer("Quanto custa uma placa de vídeo hoje?")
+        self.assertIn("preços", answer.lower())
+        self.assertIn("tempo real", answer.lower())
+
+    def test_help_page_covers_general_pc_topics(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        for phrase in ("CPU • GPU • RAM", "Upgrade custo-benefício", "Compatibilidade",
+                       "Custo de energia", "IA generativa local (Ollama)",
+                       "Pergunte sobre PC, peças, compatibilidade"):
+            self.assertIn(phrase, source)
+
+    def test_game_search_has_dynamic_filters_and_persistent_favorites(self):
+        with open(os.path.join(ROOT, 'main.py'), encoding='utf-8') as f:
+            source = f.read()
+        for phrase in ("Todos os jogos", "Em execução", "Perfil dedicado", "Emuladores",
+                       "Favoritos", "def toggle_game_favorite(s):", "'favorite_games'",
+                       "s.q.setClearButtonEnabled(True)", "BUSCA RÁPIDA",
+                       "def search(s, text):"):
+            self.assertIn(phrase, source)
+
     def test_unknown_topic_is_honest(self):
         answer = assistant.offline_answer('pergunta muito específica e desconhecida')
         self.assertIn('não encontrei', answer.lower())

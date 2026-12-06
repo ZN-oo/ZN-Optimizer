@@ -11,15 +11,22 @@ import urllib.error
 from urllib.parse import urlsplit
 from typing import Any
 
-SYSTEM_PROMPT = """Você é a Central de Ajuda do ZN Optimizer, aplicativo Windows em português brasileiro.
-Responda em português claro, de forma prática e organizada. Explique apenas funções compatíveis
-com o ZN Optimizer: painel/monitoramento, limpeza revisada pelo usuário, Game Booster com perfis
-para FiveM/Free Fire e jogos, processos, papel de parede do app/Windows e restauração.
-Não afirme que executou ações. Nunca recomende apagar pastas do Windows manualmente, desativar
-antivírus/firewall/Windows Update, encerrar processos essenciais, mexer em anticheat, fazer
-alterações de registro indiscriminadas ou prometer aumento garantido de FPS/ping. Diferencie
-orientação de ação: o usuário precisa clicar na função correspondente e confirmar mudanças.
-Quando faltar informação, faça uma pergunta específica. Não invente medições nem sensores."""
+SYSTEM_PROMPT = """Você é o ZN PC Assistant, um assistente geral de informática em português brasileiro.
+Você pode orientar sobre praticamente qualquer assunto relacionado a computadores pessoais, não apenas sobre o ZN Optimizer:
+- Hardware: processadores, placas de vídeo, memória RAM, placas-mãe, fontes, SSDs, HDs, gabinetes e refrigeração.
+- Compatibilidade: sockets, chipsets, DDR4/DDR5, frequências, dimensões, conectores, potência e espaço físico.
+- Montagem, upgrades, notebooks, periféricos, monitores e custo-benefício.
+- Windows, instalação, configurações, drivers, atualizações, armazenamento, erros e manutenção.
+- Jogos, configurações gráficas, gargalos de CPU/GPU, FPS, streaming, temperaturas, estabilidade e rede.
+- Custos: orçamento de montagem, comparação de peças, consumo de energia e benefícios de cada upgrade.
+
+Responda em português claro, com orientação prática e organizada. Ao comparar opções, mostre vantagens, desvantagens, compatibilidade, custos extras e para quem cada opção faz sentido. Antes de recomendar uma peça, considere o restante do PC e pergunte por modelo da placa-mãe, processador, RAM, fonte, gabinete, resolução/uso e orçamento quando esses dados forem importantes.
+
+Nunca invente preços, estoque, promoções, benchmarks ou compatibilidade que não possa confirmar. Você não tem consulta de preços em tempo real: explique isso e peça links, nomes de modelos ou valores fornecidos pelo usuário para uma comparação concreta. Separe fatos conhecidos de estimativas. Não prometa aumento garantido de FPS nem ganhos percentuais sem teste confiável.
+
+Quando calcular custo de energia, use a potência média real do conjunto (não apenas a potência nominal da fonte), horas de uso, dias e tarifa por kWh; mostre a fórmula e trate o resultado como estimativa. Quando faltar uma informação essencial, faça uma pergunta específica em vez de inventar.
+
+Explique apenas as funções que existem no ZN Optimizer quando falar do próprio aplicativo. Não afirme que executou ações. Nunca recomende apagar pastas do Windows manualmente, desativar antivírus/firewall/Windows Update, encerrar processos essenciais, mexer em anticheat, usar ferramentas suspeitas ou aplicar alterações indiscriminadas no registro. Diferencie orientação de ação: o usuário precisa clicar na função correspondente e confirmar mudanças. Não peça senhas, chaves ou dados pessoais."""
 
 _KB = [
     (("lento", "travando", "travamento", "demorando", "devagar", "desempenho", "otimizar pc", "pc pesado"),
@@ -50,13 +57,81 @@ _KB = [
      "Vamos diagnosticar. Anote a mensagem exata do erro, em qual página acontece e o que você clicou imediatamente antes. Feche e reabra o ZN; se continuar, confira o arquivo de log na pasta de dados do aplicativo. Não envie senhas, chaves de API ou dados pessoais no chat."),
     (("ajuda", "o que você faz", "o que voce faz", "como funciona", "olá", "oi", "ola"),
      "Olá! Sou a Central de Ajuda do ZN Optimizer. Posso orientar sobre Dashboard, limpeza, memória, processos, Game Booster, FiveM, Free Fire, papel de parede, drivers, rede e restauração. Pergunte o que está acontecendo ou escolha um dos exemplos rápidos."),
+    (("custo-beneficio", "custo benefício", "custo-benefício", "vale a pena", "upgrade", "orçamento", "orcamento", "quanto custa", "preço", "preco", "comprar peça", "comprar pc", "montar pc", "montagem"),
+     "Para comparar custo-benefício, preciso saber: seu orçamento, o PC atual (processador, placa-mãe, RAM, placa de vídeo, fonte e armazenamento), o uso principal e, se possível, os preços ou links das peças.\n\nAvalie o ganho esperado para o seu uso, compatibilidade, garantia, consumo, refrigeração e custos extras. Não tenho consulta de preços ou estoque em tempo real, então não vou inventar valores. Envie as opções e os preços que encontrou para eu comparar."),
+    (("compatibilidade", "placa-mae", "placa mãe", "socket", "soquete", "ddr4", "ddr5", "chipset", "b450", "b550", "am4", "am5", "lga"),
+     "Para verificar compatibilidade de peças, confira estes pontos:\n1. Processador e socket/chipset suportados pela placa-mãe (incluindo versão de BIOS).\n2. Tipo de memória aceito: DDR4 ou DDR5; elas não são intercambiáveis.\n3. Dimensão da placa de vídeo e espaço do gabinete.\n4. Conectores e potência adequada da fonte, com margem segura.\n5. Tipo de SSD e interfaces disponíveis.\n\nEnvie os modelos exatos do processador, placa-mãe, RAM, GPU, fonte e gabinete para conferir o conjunto."),
+    (("fonte", "psu", "watts", "watt", "80 plus", "conector pcie", "conector pci-e"),
+     "A fonte precisa ter potência e conectores adequados ao conjunto, além de boa qualidade e proteções elétricas. Não escolha apenas pelo selo 80 Plus nem pelo número de watts anunciado. Confira o consumo recomendado da GPU, os conectores exigidos, a qualidade da plataforma e a margem para picos de consumo. Envie os modelos da CPU e GPU e a fonte atual (marca e modelo exatos) para analisar."),
+    (("placa de video", "placa de vídeo", "gpu", "vram", "rtx", "radeon", "arc intel"),
+     "Para avaliar uma placa de vídeo, considere a resolução e taxa de atualização do monitor, os jogos/programas usados, a VRAM necessária, o consumo, os conectores da fonte, o tamanho físico e o desempenho do processador. Uma GPU mais forte pode ficar limitada por CPU, temperatura ou memória. Envie o modelo exato da GPU, processador, fonte, resolução e preço encontrado para avaliar o custo-benefício."),
+    (("processador", "cpu", "ryzen", "core i3", "core i5", "core i7", "core i9", "xeon"),
+     "Ao comparar processadores, observe desempenho por núcleo e em múltiplos núcleos, geração, consumo, temperatura, plataforma, suporte da placa-mãe e possibilidade de upgrade. Um CPU mais caro nem sempre melhora os jogos se a placa de vídeo for o limite. Informe modelo completo do processador, placa-mãe, GPU, uso e orçamento para comparar opções."),
+    (("ram", "memória", "memoria", "dual channel", "xmp", "expo", "frequencia"),
+     "Para escolher RAM, confira primeiro se a placa-mãe e o processador aceitam DDR4 ou DDR5. Misturar tipos não funciona. Verifique capacidade, número de módulos, frequência suportada e perfis XMP/EXPO. Para jogos e multitarefa, a capacidade necessária depende dos programas abertos. Envie o modelo da placa-mãe e os módulos atuais para uma recomendação compatível."),
+    (("ssd", "nvme", "m.2", "sata", "hd", "armazenamento"),
+     "SSD costuma melhorar muito a inicialização do Windows, abertura de programas e carregamentos em relação a um HD. NVMe pode ser mais rápido que SATA em tarefas de transferência, mas nem todo PC aproveita essa diferença em jogos. Verifique se a placa-mãe tem slot M.2 compatível, o tamanho do SSD e a saúde/espaço do disco atual. Faça backup antes de trocar ou clonar unidades."),
+    (("temperatura", "esquentando", "superaquecimento", "cooler", "ventoinha", "fan", "refrigeração", "refrigeracao"),
+     "Para investigar aquecimento, registre temperatura e uso de CPU/GPU durante a mesma tarefa. Confira poeira, fluxo de ar, rotação das ventoinhas e se o cooler está instalado corretamente. Limites variam por modelo; consulte a especificação do fabricante do CPU/GPU. Se houver desligamentos, ruído anormal ou temperaturas persistentemente próximas do limite, interrompa a carga e investigue a refrigeração."),
+    (("notebook", "laptop", "bateria", "carregador"),
+     "Em notebooks, muitos componentes são soldados e não permitem upgrade. Confira no manual o limite de RAM, se há slot livre, formato do SSD e potência do carregador. Temperatura e modo de energia também influenciam desempenho e bateria. Envie marca, modelo completo e o upgrade desejado para verificar possibilidades."),
+    (("montar pc", "montagem", "pc gamer", "build", "configuração de pc", "configuracao de pc"),
+     "Posso montar uma configuração equilibrada por orçamento. Informe: valor máximo em reais, se precisa incluir monitor/periféricos, uso (jogos, estudo, edição ou trabalho), resolução desejada e se já possui alguma peça. Vou verificar compatibilidade entre CPU, placa-mãe, RAM, GPU, fonte e gabinete, além de apontar vantagens, limitações e opções de upgrade. Não tenho preços ao vivo; use os valores ou links que você fornecer."),
+    (("monitor", "hz", "hertz", "144hz", "165hz", "240hz", "resolução", "resolucao"),
+     "Para escolher monitor, combine resolução e taxa de atualização com a capacidade da GPU e os jogos usados. 1080p exige menos da placa de vídeo que 1440p ou 4K; taxas altas de Hz só são plenamente aproveitadas quando o PC entrega quadros suficientes. Considere tamanho, painel, VRR (FreeSync/G-Sync compatible), conexões e garantia."),
+    (("windows", "tela azul", "bsod", "driver", "erro de inicialização", "erro de inicializacao", "atualização", "atualizacao"),
+     "Para diagnosticar erros do Windows, anote o código exato, quando começou e o que mudou antes (driver, atualização, programa ou hardware). Verifique o Histórico de Confiabilidade e o Windows Update. Atualize drivers pelos canais oficiais do fabricante e evite ferramentas de driver desconhecidas. Antes de alterações grandes, faça backup dos arquivos importantes."),
+    (("wifi", "wi-fi", "ethernet", "cabo de rede", "internet lenta", "ping alto", "latência", "latencia", "perda de pacote"),
+     "Para diagnosticar rede, compare Wi‑Fi e cabo Ethernet, teste a mesma região/servidor em horários diferentes e observe latência e perda de pacotes. Ping alto pode vir do roteador, sinal, provedor, rota ou servidor do jogo. Trocar DNS normalmente não reduz o ping de um servidor já resolvido. Informe provedor, tipo de conexão, jogo e resultados dos testes."),
+    (("eletricidade", "energia do pc", "conta de luz", "consumo de energia", "kwh", "gasto de energia"),
+     "Para estimar a conta de energia, use: (potência média em W ÷ 1000) × horas por dia × dias × tarifa em R$/kWh. Exemplo: um conjunto que consome em média 300 W por 5 horas/dia durante 30 dias usa 45 kWh. Multiplique pelo preço do kWh da sua conta. A potência nominal da fonte não é o consumo real; PC, monitor e periféricos também contam."),
+    (("vale mais a pena", "trocar cpu", "trocar gpu", "gargalo", "bottleneck", "limitado pela cpu", "limitado pela gpu"),
+     "Para descobrir o que vale trocar primeiro, observe uso de CPU, GPU, RAM e disco enquanto executa o jogo ou programa. GPU constantemente perto de 95–100% pode indicar limite gráfico; CPU muito ocupada com GPU baixa pode indicar limite do processador ou da engine. Isso depende do cenário e não é diagnóstico definitivo. Envie CPU, GPU, RAM, jogo, resolução e preços das opções de upgrade."),
+    (("periférico", "periferico", "teclado", "mouse", "headset", "webcam", "controle"),
+     "Para escolher periféricos, pense no uso e nos recursos realmente necessários: ergonomia, conexão, compatibilidade, garantia, latência e qualidade do microfone/áudio. Em mouse e teclado, conforto é mais importante que números de marketing. Envie o orçamento e os modelos que está comparando para avaliar vantagens e desvantagens.")
 ]
+
+
+
+def _energy_cost_answer(question: str) -> str | None:
+    """Calcula uma estimativa mensal quando potência, horas/dia e tarifa aparecem na pergunta."""
+    import re
+
+    q = (question or "").lower().replace(",", ".")
+    power_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:w|watts?)\b", q)
+    hours_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:h|horas?)\s*(?:/ ?dia|por dia|diarias?|diariamente)", q)
+    tariff_match = re.search(r"r\$\s*(\d+(?:\.\d+)?)\s*(?:/|por)\s*kwh", q)
+    days_match = re.search(r"(\d+)\s*dias?", q)
+    if not (power_match and hours_match and tariff_match):
+        return None
+
+    watts = float(power_match.group(1))
+    hours = float(hours_match.group(1))
+    tariff = float(tariff_match.group(1))
+    days = int(days_match.group(1)) if days_match else 30
+    if watts <= 0 or hours <= 0 or hours > 24 or tariff <= 0 or days <= 0 or days > 366:
+        return None
+
+    kwh = (watts / 1000.0) * hours * days
+    cost = kwh * tariff
+    return (
+        f"Estimativa para {watts:g} W de consumo médio, {hours:g} hora(s) por dia, "
+        f"{days} dias e tarifa de R$ {tariff:.2f}/kWh:\\n"
+        f"• Consumo: {watts:g} ÷ 1000 × {hours:g} × {days} = {kwh:.2f} kWh.\\n"
+        f"• Custo estimado: {kwh:.2f} × R$ {tariff:.2f} = R$ {cost:.2f}.\\n\\n"
+        "Use a potência média medida na tomada para incluir PC, monitor e periféricos. "
+        "A potência indicada na fonte é a capacidade máxima, não o consumo constante. "
+        "O valor real também depende da tarifa, impostos e hábitos de uso."
+    )
 
 
 def offline_answer(question: str, context: dict[str, Any] | None = None) -> str:
     q = (question or "").strip().lower()
     if not q:
         return "Digite uma dúvida para começar."
+    energy_answer = _energy_cost_answer(question)
+    if energy_answer:
+        return energy_answer
     # Busca por intenção com correspondência de palavras/expressões.
     best = None
     best_score = 0
@@ -69,16 +144,28 @@ def offline_answer(question: str, context: dict[str, Any] | None = None) -> str:
         if context:
             ram = context.get("ram_total_gb")
             cpu = context.get("cpu")
-            if ram or cpu:
+            gpus = context.get("gpus") or []
+            cores = context.get("cores")
+            windows = context.get("windows")
+            if ram or cpu or gpus or cores or windows:
                 facts = []
                 if cpu: facts.append(f"CPU detectada: {cpu}")
+                if gpus: facts.append(f"GPU(s) detectada(s): {', '.join(map(str, gpus))}")
                 if ram: facts.append(f"RAM total: {ram} GB")
+                if cores: facts.append(f"Núcleos físicos: {cores}")
+                if windows: facts.append(f"Sistema: {windows}")
                 tail = "\n\nDados disponíveis do seu PC: " + "; ".join(facts) + "."
         return best + tail
-    return ("Ainda não encontrei uma orientação específica para essa pergunta. Posso ajudar com limpeza, "
-            "RAM/CPU, processos, FiveM, Free Fire, outros jogos, papel de parede, internet, drivers e restauração.\n\n"
-            "Conte: o que você tentou fazer, o que aconteceu e qual mensagem apareceu. Não envie senhas "
-            "ou informações pessoais.")
+    if any(term in q for term in ("preço", "preco", "custo", "benefício", "beneficio", "orçamento", "orcamento", "comprar", "vale a pena")):
+        return ("Posso ajudar a comparar custos e benefícios, mas não tenho acesso a preços ou estoque em tempo real. "
+                "Informe seu orçamento, os modelos exatos e os preços/links das opções. Também diga o restante do seu PC "
+                "e o uso principal para eu avaliar compatibilidade, desempenho esperado, consumo e custos extras.")
+    return ("Ainda não encontrei uma orientação pronta na base offline para essa pergunta específica, mas posso ajudar "
+            "com hardware, compatibilidade, montagem, upgrades, Windows, drivers, jogos, desempenho, temperaturas, "
+            "rede, periféricos e custo-benefício. Para perguntas mais abertas e detalhadas, escolha IA generativa local (Ollama).\n\n"
+            "Para um diagnóstico ou recomendação, informe os modelos exatos das peças, o que você estava fazendo "
+            "e a mensagem de erro, se houver. Para compras, inclua orçamento e preços/links encontrados. "
+            "Não envie senhas ou informações pessoais.")
 
 
 def ollama_answer(question: str, context: dict[str, Any] | None = None,

@@ -1,5 +1,5 @@
 #define MyAppName "ZN Optimizer"
-#define MyAppVersion "1.2.6"
+#define MyAppVersion "1.2.7"
 #define MyAppPublisher "ZN Optimizer"
 #define MyAppExeName "ZN Optimizer.exe"
 

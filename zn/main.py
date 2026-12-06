@@ -619,43 +619,136 @@ class App(QMainWindow):
     # ---- Central de Ajuda com IA
     def p_help(s):
         w, v = page('Central de Ajuda com IA')
-        intro = QFrame(); intro.setObjectName('panel'); il = QHBoxLayout(intro); il.setContentsMargins(16, 12, 16, 12)
-        icon = QLabel('✦'); icon.setStyleSheet('font-size:34px;color:#D34CDB;font-weight:900'); il.addWidget(icon)
-        intro_text = QVBoxLayout(); h = QLabel('ZN ASSISTANT'); h.setStyleSheet('font-size:17px;font-weight:900;color:#F7EFFF;letter-spacing:1px')
-        d = QLabel('Tire dúvidas, entenda os recursos e receba orientações para cuidar do seu PC.')
-        d.setStyleSheet('font-size:11px;color:#B8AEC9'); intro_text.addWidget(h); intro_text.addWidget(d); il.addLayout(intro_text, 1)
-        s.help_status = QLabel('● Ajuda offline pronta'); s.help_status.setStyleSheet('color:#45D6A0;font-weight:700;font-size:11px'); il.addWidget(s.help_status)
+        intro = QFrame()
+        intro.setObjectName('panel')
+        il = QHBoxLayout(intro)
+        il.setContentsMargins(16, 12, 16, 12)
+        icon = QLabel('✦')
+        icon.setStyleSheet('font-size:34px;color:#D34CDB;font-weight:900;background:transparent;')
+        il.addWidget(icon)
+        intro_text = QVBoxLayout()
+        h = QLabel('ZN PC ASSISTANT')
+        h.setStyleSheet('font-size:17px;font-weight:900;color:#F7EFFF;letter-spacing:1px;background:transparent;')
+        d = QLabel('Um assistente para dúvidas sobre computadores, peças, upgrades, desempenho e custo-benefício.')
+        d.setWordWrap(True)
+        d.setStyleSheet('font-size:11px;color:#B8AEC9;background:transparent;')
+        intro_text.addWidget(h)
+        intro_text.addWidget(d)
+        il.addLayout(intro_text, 1)
+        s.help_status = QLabel('● Base offline pronta')
+        s.help_status.setStyleSheet('color:#45D6A0;font-weight:700;font-size:11px;background:transparent;')
+        il.addWidget(s.help_status)
         v.addWidget(intro)
 
-        mode_panel = QFrame(); mode_panel.setObjectName('panel'); ml = QHBoxLayout(mode_panel); ml.setContentsMargins(12, 9, 12, 9)
+        scope = QFrame()
+        scope.setObjectName('panel')
+        scope_layout = QVBoxLayout(scope)
+        scope_layout.setContentsMargins(13, 10, 13, 10)
+        scope_layout.setSpacing(7)
+        scope_title = QLabel('POSSO AJUDAR COM')
+        scope_title.setStyleSheet('font-size:10px;font-weight:900;letter-spacing:1px;color:#DABEE3;background:transparent;')
+        scope_layout.addWidget(scope_title)
+        scope_text = QLabel('CPU • GPU • RAM • Placa-mãe • Fonte • SSD • Compatibilidade • Montagem de PC • Upgrades • Temperaturas • Windows • Drivers • Rede • Jogos • Custos e benefícios')
+        scope_text.setWordWrap(True)
+        scope_text.setStyleSheet('font-size:11px;color:#CBB9D0;background:transparent;')
+        scope_layout.addWidget(scope_text)
+        v.addWidget(scope)
+
+        mode_panel = QFrame()
+        mode_panel.setObjectName('panel')
+        ml = QHBoxLayout(mode_panel)
+        ml.setContentsMargins(12, 9, 12, 9)
         ml.addWidget(QLabel('Modo do assistente:'))
         ai_settings = load('state.json', {}).get('ai_settings', {})
-        s.help_mode = QComboBox(); s.help_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)']); s.help_mode.setCurrentIndex(1 if ai_settings.get('mode') == 'ollama' else 0); s.help_mode.currentIndexChanged.connect(s.help_mode_changed); s.help_mode.setMinimumWidth(220); ml.addWidget(s.help_mode)
+        s.help_mode = QComboBox()
+        s.help_mode.addItems(['Ajuda integrada (offline)', 'IA generativa local (Ollama)'])
+        s.help_mode.setCurrentIndex(1 if ai_settings.get('mode') == 'ollama' else 0)
+        s.help_mode.currentIndexChanged.connect(s.help_mode_changed)
+        s.help_mode.setMinimumWidth(220)
+        ml.addWidget(s.help_mode)
         ml.addWidget(QLabel('Modelo:'))
-        s.help_model = QLineEdit(ai_settings.get('model', 'qwen2.5:3b')); s.help_model.setMaximumWidth(150); ml.addWidget(s.help_model)
+        s.help_model = QLineEdit(ai_settings.get('model', 'qwen2.5:3b'))
+        s.help_model.setMaximumWidth(150)
+        ml.addWidget(s.help_model)
         ml.addWidget(QLabel('Servidor local:'))
-        s.help_endpoint = QLineEdit(ai_settings.get('endpoint', 'http://127.0.0.1:11434/api/chat')); s.help_endpoint.setMinimumWidth(240); ml.addWidget(s.help_endpoint, 1)
-        s.help_test = QPushButton('Testar Ollama'); s.help_test.clicked.connect(lambda: s.send_help('Teste de conexão: responda apenas "Conexão local funcionando".', test=True)); ml.addWidget(s.help_test)
+        s.help_endpoint = QLineEdit(ai_settings.get('endpoint', 'http://127.0.0.1:11434/api/chat'))
+        s.help_endpoint.setMinimumWidth(240)
+        ml.addWidget(s.help_endpoint, 1)
+        s.help_test = QPushButton('Testar Ollama')
+        s.help_test.clicked.connect(lambda: s.send_help('Teste de conexão: responda apenas "Conexão local funcionando".', test=True))
+        ml.addWidget(s.help_test)
         v.addWidget(mode_panel)
-        note = QLabel('Offline: responde com orientações integradas ao ZN. Ollama: usa um modelo instalado no seu PC; não envia perguntas para a nuvem. Instale/inicie o Ollama e baixe um modelo antes de conectar.')
-        note.setWordWrap(True); note.setStyleSheet('font-size:10px;color:#A99BB8;padding:2px 4px'); v.addWidget(note)
 
-        chat = QFrame(); chat.setObjectName('panel'); cl = QVBoxLayout(chat); cl.setContentsMargins(12, 12, 12, 12)
-        ch = QHBoxLayout(); label = QLabel('CONVERSA'); label.setStyleSheet('font-size:12px;font-weight:800;color:#EAD5F4;letter-spacing:1px'); ch.addWidget(label); ch.addStretch()
-        clear = QPushButton('Limpar conversa'); clear.clicked.connect(s.help_clear); ch.addWidget(clear); cl.addLayout(ch)
+        note = QLabel('Offline: oferece respostas integradas para dúvidas comuns. Ollama: usa um modelo de IA instalado no seu PC para conversas mais abertas. A IA local não consulta preços ao vivo; para comparar compras, informe seu orçamento e os preços ou links das peças.')
+        note.setWordWrap(True)
+        note.setStyleSheet('font-size:10px;color:#A99BB8;padding:2px 4px;background:transparent;')
+        v.addWidget(note)
+
+        chat = QFrame()
+        chat.setObjectName('panel')
+        cl = QVBoxLayout(chat)
+        cl.setContentsMargins(12, 12, 12, 12)
+        ch = QHBoxLayout()
+        label = QLabel('CONVERSA')
+        label.setStyleSheet('font-size:12px;font-weight:800;color:#EAD5F4;letter-spacing:1px;background:transparent;')
+        ch.addWidget(label)
+        ch.addStretch()
+        clear = QPushButton('Limpar conversa')
+        clear.clicked.connect(s.help_clear)
+        ch.addWidget(clear)
+        cl.addLayout(ch)
+
         s.help_history = []
-        s.help_chat = QTextEdit(); s.help_chat.setReadOnly(True); s.help_chat.setMinimumHeight(300); s.help_chat.setPlaceholderText('Sua conversa com a Central de Ajuda aparecerá aqui.')
-        s.help_chat.append('<p style="color:#D9B2F2"><b>ZN Assistant</b> · Olá! Posso ajudar com limpeza, RAM, CPU, Game Booster, FiveM, Free Fire, papel de parede, drivers, internet e restauração. O que está acontecendo?</p>')
+        s.help_chat = QTextEdit()
+        s.help_chat.setReadOnly(True)
+        s.help_chat.setMinimumHeight(240)
+        s.help_chat.setPlaceholderText('Sua conversa sobre computadores aparecerá aqui.')
+        s.help_chat.append('<p style="color:#D9B2F2"><b>ZN PC Assistant</b> · Olá! Pergunte sobre qualquer assunto de PC: montagem, compatibilidade, peças, upgrades, desempenho, temperaturas, jogos, Windows, rede ou custo-benefício. Para recomendações de compra, informe seu orçamento e as peças que está considerando.</p>')
         cl.addWidget(s.help_chat, 1)
-        quick = QHBoxLayout()
-        for caption, question in [('PC lento', 'Meu PC está lento. Por onde começo?'), ('FiveM', 'Como configurar uma otimização segura para FiveM?'), ('Free Fire', 'Como otimizar o Free Fire no emulador?'), ('Limpeza', 'Como liberar espaço sem apagar arquivos importantes?'), ('Papel de parede', 'Meu papel de parede do aplicativo não aparece. O que faço?')]:
-            b = QPushButton(caption); b.setObjectName('fav'); b.clicked.connect(lambda _=False, q=question: s.send_help(q)); quick.addWidget(b)
+
+        quick_title = QLabel('PERGUNTAS RÁPIDAS')
+        quick_title.setStyleSheet('font-size:10px;font-weight:900;letter-spacing:1px;color:#CDB5D7;background:transparent;')
+        cl.addWidget(quick_title)
+        quick = QGridLayout()
+        quick.setHorizontalSpacing(7)
+        quick.setVerticalSpacing(7)
+        quick_prompts = [
+            ('PC lento', 'Meu PC está lento. Como descubro se o gargalo é CPU, GPU, RAM ou disco?'),
+            ('Upgrade custo-benefício', 'Qual upgrade tem melhor custo-benefício para meu PC? Que informações você precisa?'),
+            ('Compatibilidade', 'Como verificar se processador, placa-mãe, RAM e placa de vídeo são compatíveis?'),
+            ('Montar PC', 'Me ajude a montar um PC para jogos dentro de um orçamento.'),
+            ('CPU x GPU', 'Como saber se vale mais a pena trocar o processador ou a placa de vídeo?'),
+            ('Temperatura', 'Quais temperaturas devo acompanhar e como investigar aquecimento?'),
+            ('Custo de energia', 'Como calcular quanto meu PC gasta de energia por mês?'),
+            ('Wi-Fi e ping', 'Como diagnosticar internet lenta e ping alto em jogos?')
+        ]
+        for index, (caption, question) in enumerate(quick_prompts):
+            button = QPushButton(caption)
+            button.setObjectName('fav')
+            button.setMinimumHeight(35)
+            button.clicked.connect(lambda _=False, q=question: s.send_help(q))
+            quick.addWidget(button, index // 4, index % 4)
         cl.addLayout(quick)
-        entry = QHBoxLayout(); s.help_input = QLineEdit(); s.help_input.setPlaceholderText('Digite sua dúvida sobre o ZN Optimizer ou seu computador...'); s.help_input.returnPressed.connect(s.send_help); entry.addWidget(s.help_input, 1)
-        s.help_send = QPushButton('Enviar  ➤'); s.help_send.setObjectName('cta'); s.help_send.setMinimumWidth(120); s.help_send.clicked.connect(lambda: s.send_help()); entry.addWidget(s.help_send); cl.addLayout(entry)
+
+        entry = QHBoxLayout()
+        s.help_input = QLineEdit()
+        s.help_input.setPlaceholderText('Pergunte sobre PC, peças, compatibilidade, preços, custos ou desempenho...')
+        s.help_input.returnPressed.connect(s.send_help)
+        entry.addWidget(s.help_input, 1)
+        s.help_send = QPushButton('Enviar  ➤')
+        s.help_send.setObjectName('cta')
+        s.help_send.setMinimumWidth(120)
+        s.help_send.clicked.connect(lambda: s.send_help())
+        entry.addWidget(s.help_send)
+        cl.addLayout(entry)
         v.addWidget(chat, 1)
         s.help_mode_changed(s.help_mode.currentIndex())
-        return w
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll.setWidget(w)
+        return scroll
 
     def help_mode_changed(s, index):
         ollama = index == 1
@@ -670,6 +763,9 @@ class App(QMainWindow):
             if s.hw:
                 ctx['cpu'] = s.hw.get('cpu')
                 ctx['gpus'] = s.hw.get('gpus', [])
+                ctx['cores'] = s.hw.get('cores')
+                ctx['disks'] = s.hw.get('disks', [])
+                ctx['tier'] = s.hw.get('tier')
                 ctx['ram_total_gb'] = round(psutil.virtual_memory().total / (1024 ** 3), 1)
             ctx['windows'] = platform.platform()
             ctx['ram_usage_percent'] = round(psutil.virtual_memory().percent, 1)
@@ -1306,25 +1402,304 @@ class App(QMainWindow):
 
     # ---- Game Booster
     def p_game(s):
-        w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background: transparent;'); h = QHBoxLayout(w); h.setContentsMargins(28, 24, 28, 24)
-        l = QVBoxLayout(); t = QLabel('PESQUISE SEU JOGO'); t.setObjectName('h1'); l.addWidget(t)
-        s.q = QLineEdit(); s.q.setPlaceholderText('FiveM, Free Fire, Valorant...'); s.q.textChanged.connect(s.search)
-        s.gl = QListWidget(); s.gl.currentRowChanged.connect(s.pick); ad = QPushButton('+ Adicionar jogo (.exe)'); ad.clicked.connect(s.add_game)
-        for x in (s.q, s.gl, ad): l.addWidget(x)
-        r = QVBoxLayout(); s.mode = QComboBox(); s.mode.addItems(['Modo Seguro', 'Modo Equilibrado', 'Modo Desempenho Máximo']); s.mode.setCurrentIndex(1)
-        gen = QPushButton('Gerar perfil para o meu PC'); gen.setObjectName('cta'); gen.clicked.connect(s.gen)
-        s.out = QTextEdit(); s.out.setReadOnly(True); s.al = QListWidget(); s.al.setMaximumHeight(170); s.al.setWordWrap(True); s.al.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        ap = QPushButton('Aplicar selecionados'); ap.clicked.connect(s.apply); un = QPushButton('Desfazer alterações'); un.clicked.connect(lambda: QMessageBox.information(s, 'Restaurar', optimizer.restore()))
-        s.auto = QCheckBox('Modo Jogo automático: aplica energia + prioridade ao abrir o jogo e restaura ao fechar'); s.auto.toggled.connect(s.set_auto)
-        for x in (s.mode, gen, s.out, QLabel('O que será alterado (marque o que autoriza):'), s.al, ap, un, s.auto): r.addWidget(x)
-        h.addLayout(l, 2); h.addLayout(r, 3); s.search(''); return w
-    def search(s, t):
-        t = t.lower().strip(); s.shown = [g for g in s.lib if not t or t in g['name'].lower() or any(t in a for a in g.get('aliases', []))]
-        s.gl.clear(); names = optimizer.running_names(); s.gl.addItems([g['name'] + ('   ● em execução' if optimizer.is_running(g, names) else '') for g in s.shown])
-    def cur(s): r = s.gl.currentRow(); return s.shown[r] if 0 <= r < len(s.shown) else None
+        w = QWidget()
+        w.setAttribute(Qt.WA_TranslucentBackground, True)
+        w.setStyleSheet('background:transparent;')
+        root = QVBoxLayout(w)
+        root.setContentsMargins(20, 18, 20, 18)
+        root.setSpacing(12)
+
+        heading = QHBoxLayout()
+        title_col = QVBoxLayout()
+        title = QLabel('BIBLIOTECA DE JOGOS')
+        title.setObjectName('h1')
+        subtitle = QLabel('Encontre seu jogo, veja o que combina com seu PC e escolha os ajustes.')
+        subtitle.setStyleSheet('font-size:11px;color:#B9AABD;background:transparent;')
+        title_col.addWidget(title)
+        title_col.addWidget(subtitle)
+        heading.addLayout(title_col, 1)
+        s.game_count = QLabel('Carregando biblioteca...')
+        s.game_count.setStyleSheet('font-size:11px;font-weight:800;color:#E5B3E8;background:#160D19;border:1px solid #58214D;border-radius:10px;padding:8px 12px;')
+        heading.addWidget(s.game_count)
+        root.addLayout(heading)
+
+        content = QHBoxLayout()
+        content.setSpacing(14)
+
+        library_panel = QFrame()
+        library_panel.setObjectName('panel')
+        library_panel.setMinimumWidth(330)
+        library_panel.setMaximumWidth(430)
+        library_layout = QVBoxLayout(library_panel)
+        library_layout.setContentsMargins(13, 13, 13, 13)
+        library_layout.setSpacing(9)
+
+        library_title = QLabel('🔎  ENCONTRE SEU JOGO')
+        library_title.setStyleSheet('font-size:13px;font-weight:900;letter-spacing:1px;color:#F4E5F6;background:transparent;')
+        library_layout.addWidget(library_title)
+
+        s.q = QLineEdit()
+        s.q.setPlaceholderText('Digite nome, apelido ou executável...')
+        s.q.setClearButtonEnabled(True)
+        s.q.setMinimumHeight(42)
+        s.q.textChanged.connect(s.search)
+        library_layout.addWidget(s.q)
+
+        filter_row = QHBoxLayout()
+        filter_label = QLabel('Mostrar:')
+        filter_label.setStyleSheet('font-size:10px;color:#C3B2C9;background:transparent;')
+        filter_row.addWidget(filter_label)
+        s.game_filter = QComboBox()
+        s.game_filter.addItems(['Todos os jogos', 'Em execução', 'Perfil dedicado', 'Emuladores', 'Favoritos'])
+        s.game_filter.currentIndexChanged.connect(lambda _=0: s.search(s.q.text()))
+        filter_row.addWidget(s.game_filter, 1)
+        library_layout.addLayout(filter_row)
+
+        chips_title = QLabel('BUSCA RÁPIDA')
+        chips_title.setStyleSheet('font-size:9px;font-weight:900;letter-spacing:1px;color:#987D9F;background:transparent;')
+        library_layout.addWidget(chips_title)
+        chips = QHBoxLayout()
+        chips.setSpacing(5)
+        for caption in ('FiveM', 'Free Fire', 'Valorant', 'GTA V'):
+            chip = QPushButton(caption)
+            chip.setObjectName('fav')
+            chip.setMinimumHeight(30)
+            chip.setStyleSheet('font-size:10px;padding:4px 7px;background:#160D19;border:1px solid #512044;border-radius:8px;')
+            chip.clicked.connect(lambda _=False, text=caption: s.q.setText(text))
+            chips.addWidget(chip)
+        library_layout.addLayout(chips)
+
+        s.gl = QListWidget()
+        s.gl.setObjectName('gameLibrary')
+        s.gl.setMinimumHeight(260)
+        s.gl.setSpacing(4)
+        s.gl.setWordWrap(True)
+        s.gl.setAlternatingRowColors(False)
+        s.gl.setStyleSheet('QListWidget#gameLibrary{background:#0A0810;border:1px solid #3B1A38;border-radius:11px;padding:6px;} QListWidget#gameLibrary::item{padding:9px 8px;border:1px solid transparent;border-radius:8px;color:#EDE4F1;} QListWidget#gameLibrary::item:hover{background:#251226;border:1px solid #72335F;} QListWidget#gameLibrary::item:selected{background:#50145F;border:1px solid #CE4ACB;color:#FFFFFF;}')
+        s.gl.currentRowChanged.connect(s.pick)
+        library_layout.addWidget(s.gl, 1)
+
+        library_footer = QHBoxLayout()
+        s.game_library_hint = QLabel('Selecione um jogo para ver o perfil.')
+        s.game_library_hint.setStyleSheet('font-size:10px;color:#A997B1;background:transparent;')
+        s.game_library_hint.setWordWrap(True)
+        library_footer.addWidget(s.game_library_hint, 1)
+        s.game_favorite_btn = QPushButton('☆ Favoritar')
+        s.game_favorite_btn.setObjectName('fav')
+        s.game_favorite_btn.setEnabled(False)
+        s.game_favorite_btn.clicked.connect(s.toggle_game_favorite)
+        library_footer.addWidget(s.game_favorite_btn)
+        library_layout.addLayout(library_footer)
+
+        add_row = QHBoxLayout()
+        add_row.addStretch()
+        add_game_btn = QPushButton('+  Adicionar jogo (.exe)')
+        add_game_btn.setObjectName('ctaP')
+        add_game_btn.setMinimumHeight(40)
+        add_game_btn.clicked.connect(s.add_game)
+        add_row.addWidget(add_game_btn)
+        library_layout.addLayout(add_row)
+        content.addWidget(library_panel, 2)
+
+        profile_panel = QFrame()
+        profile_panel.setObjectName('panel')
+        profile_layout = QVBoxLayout(profile_panel)
+        profile_layout.setContentsMargins(15, 14, 15, 14)
+        profile_layout.setSpacing(9)
+
+        profile_header = QHBoxLayout()
+        profile_titles = QVBoxLayout()
+        profile_title = QLabel('PERFIL DO JOGO')
+        profile_title.setStyleSheet('font-size:13px;font-weight:900;letter-spacing:1px;color:#F4E5F6;background:transparent;')
+        s.game_selected_name = QLabel('Escolha um jogo na biblioteca')
+        s.game_selected_name.setStyleSheet('font-size:18px;font-weight:900;color:#FFFFFF;background:transparent;')
+        s.game_selected_meta = QLabel('O perfil será adaptado ao hardware detectado.')
+        s.game_selected_meta.setStyleSheet('font-size:10px;color:#B9AABD;background:transparent;')
+        s.game_selected_meta.setWordWrap(True)
+        profile_titles.addWidget(profile_title)
+        profile_titles.addWidget(s.game_selected_name)
+        profile_titles.addWidget(s.game_selected_meta)
+        profile_header.addLayout(profile_titles, 1)
+        s.game_selected_badge = QLabel('AGUARDANDO')
+        s.game_selected_badge.setStyleSheet('font-size:9px;font-weight:900;color:#DDA8EF;background:#28122D;border:1px solid #7D3684;border-radius:8px;padding:6px 9px;')
+        profile_header.addWidget(s.game_selected_badge, 0, Qt.AlignTop)
+        profile_layout.addLayout(profile_header)
+
+        config_row = QHBoxLayout()
+        mode_col = QVBoxLayout()
+        mode_caption = QLabel('ESTILO DE OTIMIZAÇÃO')
+        mode_caption.setStyleSheet('font-size:9px;font-weight:900;letter-spacing:1px;color:#A98FB1;background:transparent;')
+        mode_col.addWidget(mode_caption)
+        s.mode = QComboBox()
+        s.mode.addItems(['Modo Seguro', 'Modo Equilibrado', 'Modo Desempenho'])
+        s.mode.setCurrentIndex(1)
+        s.mode.setMinimumHeight(39)
+        mode_col.addWidget(s.mode)
+        config_row.addLayout(mode_col, 1)
+        s.game_generate_btn = QPushButton('⚡  Gerar perfil para meu PC')
+        s.game_generate_btn.setObjectName('cta')
+        s.game_generate_btn.setMinimumHeight(48)
+        s.game_generate_btn.setCursor(Qt.PointingHandCursor)
+        s.game_generate_btn.clicked.connect(s.gen)
+        config_row.addWidget(s.game_generate_btn, 1)
+        profile_layout.addLayout(config_row)
+
+        result_title = QLabel('ANÁLISE E AJUSTES RECOMENDADOS')
+        result_title.setStyleSheet('font-size:10px;font-weight:900;letter-spacing:1px;color:#C9B4D2;background:transparent;')
+        profile_layout.addWidget(result_title)
+        s.out = QTextEdit()
+        s.out.setObjectName('gameProfileOutput')
+        s.out.setReadOnly(True)
+        s.out.setMinimumHeight(185)
+        s.out.setPlaceholderText('Selecione um jogo e clique em “Gerar perfil para meu PC”. A análise de gargalos e as recomendações aparecerão aqui.')
+        profile_layout.addWidget(s.out, 1)
+
+        actions_title = QLabel('O QUE SERÁ ALTERADO?  •  MARQUE APENAS O QUE AUTORIZA')
+        actions_title.setStyleSheet('font-size:9px;font-weight:900;letter-spacing:.5px;color:#C9B4D2;background:transparent;')
+        profile_layout.addWidget(actions_title)
+        s.al = QListWidget()
+        s.al.setObjectName('gameActions')
+        s.al.setMaximumHeight(145)
+        s.al.setWordWrap(True)
+        s.al.setStyleSheet('QListWidget#gameActions{background:#0A0810;border:1px solid #3B1A38;border-radius:10px;padding:5px;} QListWidget#gameActions::item{padding:7px;color:#E8DCEB;} QListWidget#gameActions::item:selected{background:#50145F;}')
+        profile_layout.addWidget(s.al)
+
+        action_row = QHBoxLayout()
+        ap = QPushButton('✓  Aplicar selecionados')
+        ap.setObjectName('cta')
+        ap.clicked.connect(s.apply)
+        un = QPushButton('↶  Desfazer alterações')
+        un.setObjectName('ctaR')
+        un.clicked.connect(lambda: QMessageBox.information(s, 'Restaurar', optimizer.restore()))
+        action_row.addWidget(ap, 1)
+        action_row.addWidget(un, 1)
+        profile_layout.addLayout(action_row)
+
+        s.auto = QCheckBox('Modo Jogo automático: aplica energia + prioridade ao abrir e restaura ao fechar')
+        s.auto.toggled.connect(s.set_auto)
+        profile_layout.addWidget(s.auto)
+        content.addWidget(profile_panel, 3)
+        root.addLayout(content, 1)
+
+        s.search('')
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll.setWidget(w)
+        return scroll
+
+    def search(s, text):
+        query = (text or '').strip().lower()
+        previous = s.cur()
+        previous_name = previous.get('name') if previous else None
+        try:
+            running_names = optimizer.running_names()
+        except Exception:
+            running_names = set()
+        state = load('state.json', {})
+        favorites = set(state.get('favorite_games', []))
+        filter_index = s.game_filter.currentIndex() if hasattr(s, 'game_filter') else 0
+        matches = []
+        for game in s.lib:
+            name = str(game.get('name', ''))
+            aliases = game.get('aliases', []) or []
+            executables = game.get('exe', []) or []
+            haystack = ' '.join([name, *map(str, aliases), *map(str, executables)]).lower()
+            if query and query not in haystack:
+                continue
+            is_running = optimizer.is_running(game, running_names)
+            if filter_index == 1 and not is_running:
+                continue
+            if filter_index == 2 and not game.get('settings'):
+                continue
+            if filter_index == 3 and not game.get('emulator'):
+                continue
+            if filter_index == 4 and name not in favorites:
+                continue
+            matches.append((game, is_running))
+        matches.sort(key=lambda pair: (not pair[1], pair[0].get('name', '').casefold()))
+        s.shown = [item[0] for item in matches]
+        s.gl.blockSignals(True)
+        s.gl.clear()
+        for game, is_running in matches:
+            name = game.get('name', 'Jogo sem nome')
+            tags = []
+            if is_running:
+                tags.append('● EM EXECUÇÃO')
+            if game.get('emulator'):
+                tags.append('EMULADOR')
+            elif game.get('settings'):
+                tags.append('PERFIL')
+            if name in favorites:
+                tags.append('★')
+            label = name + ('   ·   ' + '  '.join(tags) if tags else '')
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, name)
+            exe_list = ', '.join(game.get('exe', []) or [])
+            item.setToolTip(f'{name}\nExecutáveis: {exe_list or "não informado"}')
+            item.setForeground(QBrush(QColor('#48E39A' if is_running else '#EDE4F1')))
+            s.gl.addItem(item)
+        s.gl.blockSignals(False)
+
+        running_count = sum(1 for _, running in matches if running)
+        s.game_count.setText(f'{len(matches)} jogo(s)  •  {running_count} em execução')
+        s.game_library_hint.setText('Nenhum resultado. Tente outro nome ou selecione “Todos os jogos”.' if not matches else 'Clique em um jogo para ver informações e gerar seu perfil.')
+        selected_row = next((i for i, game in enumerate(s.shown) if game.get('name') == previous_name), 0 if s.shown else -1)
+        if selected_row >= 0:
+            s.gl.setCurrentRow(selected_row)
+        else:
+            s.pick(-1)
+
+    def cur(s):
+        row = s.gl.currentRow()
+        return s.shown[row] if 0 <= row < len(s.shown) else None
+
     def pick(s, _):
-        g = s.cur()
-        if g: s.auto.blockSignals(True); s.auto.setChecked(g['name'] in load('state.json', {}).get('auto', {})); s.auto.blockSignals(False)
+        game = s.cur()
+        if not game:
+            s.game_selected_name.setText('Nenhum jogo encontrado')
+            s.game_selected_meta.setText('Altere a pesquisa ou o filtro para continuar.')
+            s.game_selected_badge.setText('SEM RESULTADOS')
+            s.game_favorite_btn.setText('☆ Favoritar')
+            s.game_favorite_btn.setEnabled(False)
+            s.auto.blockSignals(True)
+            s.auto.setChecked(False)
+            s.auto.blockSignals(False)
+            return
+        state = load('state.json', {})
+        favorites = set(state.get('favorite_games', []))
+        is_running = optimizer.is_running(game, optimizer.running_names())
+        tags = []
+        if is_running: tags.append('Em execução')
+        if game.get('emulator'): tags.append('Emulador')
+        if game.get('settings'): tags.append('Perfil dedicado')
+        else: tags.append('Perfil genérico conservador')
+        self_name = game.get('name', 'Jogo')
+        s.game_selected_name.setText(self_name)
+        s.game_selected_meta.setText('  •  '.join(tags) + '  •  ' + ', '.join(game.get('exe', []) or ['executável não informado']))
+        s.game_selected_badge.setText('EM EXECUÇÃO' if is_running else ('FAVORITO' if self_name in favorites else 'PRONTO'))
+        s.game_favorite_btn.setText('★ Favorito' if self_name in favorites else '☆ Favoritar')
+        s.game_favorite_btn.setEnabled(True)
+        s.auto.blockSignals(True)
+        s.auto.setChecked(self_name in state.get('auto', {}))
+        s.auto.blockSignals(False)
+
+    def toggle_game_favorite(s):
+        game = s.cur()
+        if not game:
+            return
+        state = load('state.json', {})
+        favorites = set(state.get('favorite_games', []))
+        name = game.get('name')
+        if name in favorites:
+            favorites.remove(name)
+        else:
+            favorites.add(name)
+        state['favorite_games'] = sorted(favorites)
+        save('state.json', state)
+        s.search(s.q.text())
+
     def add_game(s):
         f, _ = QFileDialog.getOpenFileName(s, 'Escolha o executável do jogo', '', 'Executável (*.exe)')
         if f:

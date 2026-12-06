@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-APP_VERSION = "1.2.6"
+APP_VERSION = "1.2.7"
 USER_AGENT = "ZN-Optimizer-Updater/1.1"
 ALLOWED_DOWNLOAD_HOSTS = {
     "github.com",
