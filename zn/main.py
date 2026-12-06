@@ -10,50 +10,56 @@ TIER = {'low': 'Entrada', 'mid': 'Intermediário', 'high': 'Avançado'}
 MODES = ['seguro', 'equilibrado', 'desempenho']
 PROTECT = {'system', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe', 'winlogon.exe', 'services.exe', 'lsass.exe',
            'svchost.exe', 'dwm.exe', 'explorer.exe', 'msmpeng.exe', 'fontdrvhost.exe', 'system idle process', 'memory compression'}
-GRAD = 'qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF1744,stop:1 #B026FF)'
+GRAD = 'qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #F51E3F,stop:1 #B51BE3)'
 QSS = f"""
-* {{font-family:'Segoe UI'; color:#F4F0FA; font-size:13px}}
-#root {{background:transparent}}
+* {{font-family:'Segoe UI'; color:#F7F2FA; font-size:13px}}
+#root {{background:#070509}}
 QWidget#mainArea, QStackedWidget, QStackedWidget>QWidget {{background:transparent}}
 QScrollArea {{background:transparent;border:none}}
 QScrollArea::viewport {{background:transparent}}
 QScrollArea>QWidget>QWidget {{background:transparent}}
-#side {{background:#0D0B19; border-right:1px solid #302044}}
-#topbar {{background:#100D1D; border-bottom:1px solid #49205C}}
-#windowShell {{background:#09090D}}
-#windowTitleBar {{background:#09090D; border-bottom:1px solid #302044}}
-QLabel#windowTitleLabel {{background:transparent; color:#F4F0FA; font-size:12px; font-weight:600}}
-QPushButton#windowControl {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:15px; font-weight:500}}
-QPushButton#windowControl:hover {{background:#30263A; color:#FFFFFF}}
-QPushButton#windowControlClose {{background:transparent; border:0; border-radius:0; color:#D8D1E2; padding:0; font-size:18px; font-weight:500}}
-QPushButton#windowControlClose:hover {{background:#C42B48; color:#FFFFFF}}
-#h1 {{font-size:25px; font-weight:800}}
-#card {{background:#121020; border:1px solid #302044; border-radius:13px; padding:12px; color:#A9A1B9}}
-QFrame#panel {{background:rgba(15,13,27,218); border:1px solid #3A2452; border-top:2px solid #C447D8; border-radius:13px}}
+#side {{background:#08070D; border-right:1px solid #3B1028}}
+#brandHeader {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #10050B,stop:.48 #210710,stop:1 #0A0712); border-bottom:1px solid #7A183D}}
+#appFooter {{background:#08060C; border-top:1px solid #71153A}}
+#windowShell {{background:#070509}}
+#windowTitleBar {{background:#070509; border-bottom:1px solid #2D1225}}
+QLabel#windowTitleLabel {{background:transparent; color:#F7F2FA; font-size:12px; font-weight:600}}
+QPushButton#windowControl {{background:transparent; border:0; border-radius:0; color:#E5DDE9; padding:0; font-size:15px; font-weight:500}}
+QPushButton#windowControl:hover {{background:#3B1832; color:#FFFFFF}}
+QPushButton#windowControlClose {{background:transparent; border:0; border-radius:0; color:#E5DDE9; padding:0; font-size:18px; font-weight:500}}
+QPushButton#windowControlClose:hover {{background:#C51D42; color:#FFFFFF}}
+#h1 {{font-size:25px; font-weight:900; color:#FFFFFF}}
+#card {{background:#0D0A12; border:1px solid #3A1836; border-radius:15px; padding:12px; color:#B7A8BA}}
+QFrame#panel {{background:rgba(10,8,14,242); border:1px solid #512044; border-top:2px solid #BF27D8; border-radius:15px}}
 #panel QLabel {{background:transparent}}
-QPushButton {{background:#171326; border:1px solid #59316F; border-radius:9px; padding:8px 13px}}
-QPushButton:hover {{background:#29143D; border-color:#D34CDB}}
-QPushButton:pressed {{background:#3B174B}}
-#nav {{border:none; text-align:left; padding:11px 13px; color:#B8AEC9; background:transparent; font-size:13px; margin:2px 7px; border-radius:9px}}
-#nav:hover {{color:#FFFFFF; background:rgba(181,55,207,42)}}
-#nav:checked {{color:#FFFFFF; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8B174E,stop:1 #522080); border:1px solid #B53BCB}}
-#cta {{background:{GRAD}; border:none; font-weight:800; padding:14px; font-size:14px}}
-#ctaR {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #A30D36,stop:1 #D52D75); border:1px solid #F05A8C; border-radius:12px}}
-#ctaP {{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #64208D,stop:1 #A52CC5); border:1px solid #D85AEC; border-radius:12px}}
+QFrame#topMetric {{background:rgba(21,8,24,225); border:1px solid #72215D; border-radius:13px}}
+QLabel#metricCaption {{background:transparent; color:#D5B9D9; font-size:10px; font-weight:700}}
+QLabel#metricValue {{background:transparent; color:#FFFFFF; font-size:22px; font-weight:900}}
+QPushButton {{background:#17101A; border:1px solid #5A2453; border-radius:10px; padding:9px 14px}}
+QPushButton:hover {{background:#30102B; border-color:#E23F83}}
+QPushButton:pressed {{background:#4A1238}}
+#nav {{border:1px solid transparent; text-align:left; padding:12px 14px; color:#C5B9CA; background:transparent; font-size:14px; margin:3px 7px; border-radius:10px}}
+#nav:hover {{color:#FFFFFF; background:rgba(180,25,75,55); border:1px solid #612045}}
+#nav:checked {{color:#FFFFFF; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #C31C45,stop:1 #672090); border:1px solid #E14189; font-weight:800}}
+#cta {{background:{GRAD}; border:none; font-weight:900; padding:14px; font-size:14px; border-radius:12px}}
+#ctaR {{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #A81739,stop:1 #4B174A); border:1px solid #EF4168; border-radius:12px}}
+#ctaP {{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #4B175A,stop:1 #8D20A9); border:1px solid #D54BE6; border-radius:12px}}
 #ctaR:hover,#ctaP:hover {{border-color:#FFFFFF}}
-#fav {{background:#19142A; border:1px solid #44275D; border-radius:12px; padding:0}}
-#fav:hover {{border-color:#D34CDB; background:#28143C}}
-QLineEdit,QComboBox,QTextEdit,QListWidget,QTableWidget {{background:#121020; border:1px solid #3A2A55; border-radius:8px; padding:7px; gridline-color:#09090D; selection-background-color:#8A2BE2}}
-QCheckBox {{spacing:8px; color:#E9E1F1}}
+QPushButton#quickTile {{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #130D19,stop:1 #09070D); border:1px solid #482044; border-bottom:3px solid #72205D; border-radius:16px; padding:12px; text-align:center}}
+QPushButton#quickTile:hover {{background:#211022; border:1px solid #D62C8B; border-bottom:3px solid #E13C95}}
+#fav {{background:#17101C; border:1px solid #56204D; border-radius:12px; padding:0}}
+#fav:hover {{border-color:#E23F83; background:#28102B}}
+QLineEdit,QComboBox,QTextEdit,QListWidget,QTableWidget {{background:#100C15; border:1px solid #48213F; border-radius:9px; padding:8px; gridline-color:#09070C; selection-background-color:#9227A8}}
+QCheckBox {{spacing:8px; color:#F0E5F2}}
 QScrollArea {{border:none; background:transparent}}
 QScrollBar:vertical {{background:transparent; width:9px; margin:0}}
 QScrollBar:horizontal {{background:transparent; height:9px; margin:0}}
-QScrollBar::handle:vertical,QScrollBar::handle:horizontal {{background:#66327D; border-radius:4px; min-height:24px; min-width:24px}}
-QScrollBar::handle:vertical:hover,QScrollBar::handle:horizontal:hover {{background:#C044D8}}
+QScrollBar::handle:vertical,QScrollBar::handle:horizontal {{background:#74305F; border-radius:4px; min-height:24px; min-width:24px}}
+QScrollBar::handle:vertical:hover,QScrollBar::handle:horizontal:hover {{background:#D23C98}}
 QScrollBar::add-line,QScrollBar::sub-line {{width:0; height:0}}
 QScrollBar::add-page,QScrollBar::sub-page {{background:transparent}}
-QHeaderView::section {{background:#0D0B19; color:#BBAFCB; border:none; padding:8px}}
-QListWidget::item:selected,QTableWidget::item:selected {{background:#64208D}}
+QHeaderView::section {{background:#110A14; color:#D7C1D8; border:none; padding:9px}}
+QListWidget::item:selected,QTableWidget::item:selected {{background:#72208A}}
 """
 
 class Root(QWidget):
@@ -101,6 +107,47 @@ class Hero(QWidget):
         f = QFont('Segoe UI'); f.setPixelSize(15); p.setFont(f); p.setPen(QColor('#EADCF2')); p.drawText(34, 132, 'Seu PC sempre no máximo desempenho!')
         f.setPixelSize(12); p.setFont(f); p.setPen(QColor('#B8B0C4')); p.drawText(34, 156, s.info)
         p.setClipping(False); p.setBrush(Qt.NoBrush); p.setPen(QPen(QColor(176, 38, 255, 130), 1.2)); p.drawRoundedRect(QRectF(.6, .6, w - 1.2, h - 1.2), 16, 16)
+
+
+class BannerArt(QWidget):
+    """Arte principal do dashboard, recortada sem distorcer a imagem."""
+    def __init__(s, path):
+        super().__init__()
+        s.pm = QPixmap(path)
+        s.setObjectName('dashboardBanner')
+        s.setMinimumHeight(270)
+        s.setMinimumWidth(520)
+
+    def paintEvent(s, event):
+        p = QPainter(s)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(0, 0, s.width(), s.height()), 17, 17)
+        p.setClipPath(clip)
+        if not s.pm.isNull():
+            scaled = s.pm.scaled(s.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+            x = (s.width() - scaled.width()) // 2
+            y = (s.height() - scaled.height()) // 2
+            p.drawPixmap(x, y, scaled)
+            p.fillRect(s.rect(), QColor(9, 3, 9, 26))
+        else:
+            g = QLinearGradient(0, 0, s.width(), s.height())
+            g.setColorAt(0, QColor('#350914'))
+            g.setColorAt(.55, QColor('#170914'))
+            g.setColorAt(1, QColor('#260C31'))
+            p.fillRect(s.rect(), g)
+            f = QFont('Segoe UI')
+            f.setPixelSize(42)
+            f.setBold(True)
+            p.setFont(f)
+            p.setPen(QColor('#FFFFFF'))
+            p.drawText(s.rect(), Qt.AlignCenter, 'ZN OPTIMIZER')
+        p.setClipping(False)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(QColor('#9B275F'), 1.4))
+        p.drawRoundedRect(QRectF(.7, .7, s.width() - 1.4, s.height() - 1.4), 17, 17)
+
 
 class Tile(QWidget):
     def __init__(s, title, icon, hist=True, scale=None):
@@ -216,7 +263,7 @@ def window_hit_test(x, y, width, height, titlebar_height=32, controls_width=138,
 
 class WindowTitleBar(QWidget):
     """Barra superior própria: não depende do tema claro/escuro do Windows."""
-    HEIGHT = 32
+    HEIGHT = 42
     CONTROL_WIDTH = 46
     CONTROLS_WIDTH = CONTROL_WIDTH * 3
 
@@ -310,63 +357,193 @@ class App(QMainWindow):
         shell_layout.addWidget(s.title_bar)
         shell_layout.addWidget(root, 1)
         s.setCentralWidget(shell)
-        _st = load('state.json', {}); root.set_bg(_st.get('app_bg'), _st.get('bg_dim', 35))
-        L = QHBoxLayout(root); L.setContentsMargins(0, 0, 0, 0); L.setSpacing(0)
-        side = QWidget(); side.setObjectName('side'); side.setFixedWidth(204); sl = QVBoxLayout(side); sl.setContentsMargins(8, 16, 8, 14); sl.setSpacing(3)
-        # Marca lateral: avatar enviado pelo usuário + wordmark compacto.
-        # Usa a arte completa enviada pelo usuário, já com o wordmark ZN OPTIMIZER integrado.
-        brand_wrap = QWidget(); brand_wrap.setFixedHeight(132)
-        brand_l = QVBoxLayout(brand_wrap); brand_l.setContentsMargins(0, 0, 0, 0); brand_l.setSpacing(0)
-        brand = QLabel(); brand.setFixedSize(120, 120); brand.setAlignment(Qt.AlignCenter)
-        brand.setStyleSheet('background:transparent;border:0;padding:0;')
-        mascot_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
-        if not mascot_pixmap.isNull():
-            brand.setPixmap(mascot_pixmap.scaled(116, 116, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            brand.setToolTip('ZN Optimizer — logotipo oficial')
+        _st = load('state.json', {})
+        root.set_bg(_st.get('app_bg'), _st.get('bg_dim', 58))
+        root_layout = QVBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        header = QFrame()
+        header.setObjectName('brandHeader')
+        header.setFixedHeight(174)
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(20, 10, 20, 10)
+        header_layout.setSpacing(14)
+
+        brand_mark = QLabel()
+        brand_mark.setFixedSize(126, 126)
+        brand_mark.setAlignment(Qt.AlignCenter)
+        brand_mark.setStyleSheet('background:#160713;border:1px solid #852044;border-radius:16px;padding:3px;')
+        brand_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_icon.png')))
+        if brand_pixmap.isNull():
+            brand_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
+        if not brand_pixmap.isNull():
+            brand_mark.setPixmap(brand_pixmap.scaled(118, 118, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         else:
-            brand.setText('ZN OPTIMIZER')
-        brand_l.addStretch(1)
-        brand_l.addWidget(brand, 0, Qt.AlignHCenter)
-        brand_l.addStretch(1)
-        sl.addWidget(brand_wrap)
-        sep = QFrame(); sep.setFrameShape(QFrame.HLine); sep.setStyleSheet('color:#342044;'); sl.addWidget(sep)
-        # Menu lateral rolável: mantém Atualizações acessível mesmo em telas menores.
-        nav_content = QWidget(); nav_layout = QVBoxLayout(nav_content)
-        nav_layout.setContentsMargins(0, 2, 0, 2); nav_layout.setSpacing(3)
-        nav_scroll = QScrollArea(); nav_scroll.setObjectName('sideNavScroll')
-        nav_scroll.setWidgetResizable(True); nav_scroll.setFrameShape(QFrame.NoFrame)
+            brand_mark.setText('ZN')
+        header_layout.addWidget(brand_mark)
+
+        wordmark = QLabel('<span style="font-size:48px;font-weight:1000;font-style:italic;color:#F32135">ZN</span><br><span style="font-size:18px;font-weight:900;font-style:italic;letter-spacing:2px;color:#F4EAF3">OPTIMIZER</span>')
+        wordmark.setTextFormat(Qt.RichText)
+        wordmark.setMinimumWidth(155)
+        wordmark.setStyleSheet('background:transparent;border:0;')
+        header_layout.addWidget(wordmark)
+
+        divider = QFrame()
+        divider.setFrameShape(QFrame.VLine)
+        divider.setStyleSheet('color:#71304D;')
+        header_layout.addWidget(divider)
+
+        welcome = QVBoxLayout()
+        welcome.setSpacing(5)
+        welcome_title = QLabel('Welcome to ZN Optimizer')
+        welcome_title.setStyleSheet('font-size:25px;font-weight:900;color:#FFFFFF;background:transparent;')
+        welcome_sub = QLabel('Seu otimizador premium para PC')
+        welcome_sub.setStyleSheet('font-size:15px;color:#D2C3D3;background:transparent;')
+        welcome.addWidget(welcome_title)
+        welcome.addWidget(welcome_sub)
+        header_layout.addLayout(welcome, 1)
+
+        header_art = QLabel()
+        header_art.setFixedSize(150, 150)
+        header_art.setAlignment(Qt.AlignCenter)
+        header_art.setStyleSheet('background:transparent;border:0;')
+        header_art_pixmap = QPixmap(resource_path(os.path.join('assets', 'zn_optimizer_mascot.png')))
+        if not header_art_pixmap.isNull():
+            header_art.setPixmap(header_art_pixmap.scaled(144, 144, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        header_layout.addWidget(header_art)
+
+        def top_metric(caption, initial, symbol):
+            box = QFrame()
+            box.setObjectName('topMetric')
+            box.setFixedSize(112, 72)
+            bx = QVBoxLayout(box)
+            bx.setContentsMargins(10, 8, 10, 7)
+            bx.setSpacing(4)
+            a = QLabel(f'{symbol}  {caption}')
+            a.setObjectName('metricCaption')
+            b = QLabel(initial)
+            b.setObjectName('metricValue')
+            bx.addWidget(a)
+            bx.addWidget(b)
+            header_layout.addWidget(box)
+            return b
+
+        s.top_cpu = top_metric('CPU', '—', '▥')
+        s.top_uptime = top_metric('UPTIME', '—', '◷')
+        s.top_ram = top_metric('RAM', '—', '▤')
+        root_layout.addWidget(header)
+
+        body = QWidget()
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+
+        side = QWidget()
+        side.setObjectName('side')
+        side.setFixedWidth(238)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(8, 15, 8, 12)
+        sl.setSpacing(3)
+
+        nav_caption = QLabel('MENU PRINCIPAL')
+        nav_caption.setStyleSheet('color:#8B718B;font-size:9px;font-weight:900;letter-spacing:2px;padding:7px 14px 3px;background:transparent;')
+        sl.addWidget(nav_caption)
+
+        nav_content = QWidget()
+        nav_layout = QVBoxLayout(nav_content)
+        nav_layout.setContentsMargins(0, 2, 0, 2)
+        nav_layout.setSpacing(3)
+        nav_scroll = QScrollArea()
+        nav_scroll.setObjectName('sideNavScroll')
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setFrameShape(QFrame.NoFrame)
         nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         nav_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        nav_scroll.setStyleSheet('QScrollArea#sideNavScroll{background:transparent;border:0;} QScrollArea#sideNavScroll QWidget{background:transparent;} QScrollBar:vertical{background:#100C19;width:6px;margin:2px 0;border-radius:3px;} QScrollBar::handle:vertical{background:#74318D;min-height:24px;border-radius:3px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}')
-        nav_scroll.setWidget(nav_content); sl.addWidget(nav_scroll, 1)
-        s.pages = QStackedWidget(); s.pages.setObjectName('pages'); s.pages.setAttribute(Qt.WA_TranslucentBackground, True); s.pages.setStyleSheet('background: transparent;'); s.nav = QButtonGroup(s)
-        for b in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates, s.p_perf): s.pages.addWidget(b())
+        nav_scroll.setStyleSheet('QScrollArea#sideNavScroll{background:transparent;border:0;} QScrollArea#sideNavScroll QWidget{background:transparent;} QScrollBar:vertical{background:#100810;width:6px;margin:2px 0;border-radius:3px;} QScrollBar::handle:vertical{background:#8C285F;min-height:24px;border-radius:3px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}')
+        nav_scroll.setWidget(nav_content)
+        sl.addWidget(nav_scroll, 1)
+
+        s.pages = QStackedWidget()
+        s.pages.setObjectName('pages')
+        s.pages.setAttribute(Qt.WA_TranslucentBackground, True)
+        s.pages.setStyleSheet('background:transparent;')
+        s.nav = QButtonGroup(s)
+        for page_builder in (s.p_dash, s.p_clean, s.p_game, s.p_proc, s.p_wall, s.p_help, s.p_updates, s.p_perf):
+            s.pages.addWidget(page_builder())
+
         def section(text):
-            x = QLabel(text.upper()); x.setStyleSheet('color:#756A87;font-size:9px;font-weight:700;letter-spacing:2px;padding:9px 12px 2px'); nav_layout.addWidget(x)
+            label = QLabel(text.upper())
+            label.setStyleSheet('color:#8B718B;font-size:9px;font-weight:900;letter-spacing:2px;padding:12px 13px 3px;background:transparent;')
+            nav_layout.addWidget(label)
+
         def add(icon, name, fn, page=None):
-            btn = QPushButton(f'{icon}   {name}'); btn.setObjectName('nav'); btn.setMinimumHeight(37); nav_layout.addWidget(btn)
-            if page is not None: btn.setCheckable(True); s.nav.addButton(btn, page)
+            btn = QPushButton(f'{icon}   {name}')
+            btn.setObjectName('nav')
+            btn.setMinimumHeight(45)
+            btn.setCursor(Qt.PointingHandCursor)
+            nav_layout.addWidget(btn)
+            if page is not None:
+                btn.setCheckable(True)
+                s.nav.addButton(btn, page)
             btn.clicked.connect(lambda _=False, f=fn: f())
-        section('Assistente')
-        add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
+
         section('Principal')
-        add('⌂', 'Dashboard', lambda: s.go(0), 0); add('✦', 'Otimização Inteligente', s.smart); add('▧', 'Limpeza', lambda: s.go(1), 1)
-        section('Jogos')
-        add('⌘', 'Game Booster', lambda: s.go(2), 2); add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True)); add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True)); add('⚡', 'Laboratório FPS', lambda: s.go(7), 7)
+        add('⌂', 'Início', lambda: s.go(0), 0)
+        add('⚡', 'Otimização', s.smart)
+        add('▧', 'Limpeza', lambda: s.go(1), 1)
+
+        section('Jogos e desempenho')
+        add('🎮', 'Game Booster', lambda: s.go(2), 2)
+        add('◢', 'FiveM Optimizer', lambda: s.open_game('FiveM', True))
+        add('✹', 'Free Fire Optimizer', lambda: s.open_game('Free Fire (emulador)', True))
+        add('⚡', 'Laboratório FPS', lambda: s.go(7), 7)
+
         section('Sistema')
-        add('▦', 'Processos', lambda: s.go(3), 3); add('◉', 'Papel de parede', lambda: s.go(4), 4); add('↻', 'Atualizações', lambda: s.go(6), 6)
+        add('▦', 'Processos', lambda: s.go(3), 3)
+        add('◉', 'Papel de parede', lambda: s.go(4), 4)
+
+        section('Suporte')
+        add('✦', 'Central de Ajuda IA', lambda: s.go(5), 5)
+        add('↻', 'Atualizações', lambda: s.go(6), 6)
+
         nav_layout.addStretch()
         s.nav.button(0).setChecked(True)
-        rd = QPushButton('↻  Redetectar hardware'); rd.setObjectName('nav'); rd.clicked.connect(lambda: s.run(hardware.detect, s.set_hw)); sl.addWidget(rd)
-        main_area = QWidget(); main_area.setObjectName('mainArea'); main_area.setAttribute(Qt.WA_TranslucentBackground, True); main_area.setStyleSheet('background: transparent;'); main_l = QVBoxLayout(main_area); main_l.setContentsMargins(0, 0, 0, 0); main_l.setSpacing(0)
-        top = QFrame(); top.setObjectName('topbar'); top.setFixedHeight(72); tl = QHBoxLayout(top); tl.setContentsMargins(24, 8, 22, 8)
-        welcome = QVBoxLayout(); title = QLabel('Welcome to ZN Optimizer'); title.setStyleSheet('font-size:18px;font-weight:800;color:#F7EFFF'); sub = QLabel('Seu otimizador premium para PC'); sub.setStyleSheet('font-size:10px;color:#A99BB8'); welcome.addWidget(title); welcome.addWidget(sub); tl.addLayout(welcome); tl.addStretch()
-        def top_metric(caption, initial):
-            box = QFrame(); box.setStyleSheet('QFrame{background:#1B1429;border:1px solid #44265E;border-radius:8px} QLabel{border:0;background:transparent}')
-            box.setFixedSize(92, 44); bx = QVBoxLayout(box); bx.setContentsMargins(8, 3, 8, 3); a = QLabel(caption); a.setStyleSheet('font-size:9px;color:#A99BB8'); b = QLabel(initial); b.setStyleSheet('font-size:13px;font-weight:800;color:#F4D5FF'); bx.addWidget(a); bx.addWidget(b); tl.addWidget(box); return b
-        s.top_cpu = top_metric('CPU', '—'); s.top_uptime = top_metric('UPTIME', '—'); s.top_ram = top_metric('RAM', '—')
-        main_l.addWidget(top); main_l.addWidget(s.pages, 1)
-        L.addWidget(side); L.addWidget(main_area, 1)
+
+        rd = QPushButton('↻  Redetectar hardware')
+        rd.setObjectName('nav')
+        rd.setMinimumHeight(42)
+        rd.clicked.connect(lambda: s.run(hardware.detect, s.set_hw))
+        sl.addWidget(rd)
+        body_layout.addWidget(side)
+
+        main_area = QWidget()
+        main_area.setObjectName('mainArea')
+        main_area.setAttribute(Qt.WA_TranslucentBackground, True)
+        main_area.setStyleSheet('background:transparent;')
+        main_l = QVBoxLayout(main_area)
+        main_l.setContentsMargins(0, 0, 0, 0)
+        main_l.setSpacing(0)
+        main_l.addWidget(s.pages, 1)
+        body_layout.addWidget(main_area, 1)
+        root_layout.addWidget(body, 1)
+
+        footer = QFrame()
+        footer.setObjectName('appFooter')
+        footer.setFixedHeight(34)
+        footer_layout = QHBoxLayout(footer)
+        footer_layout.setContentsMargins(18, 0, 18, 0)
+        status_dot = QLabel('●')
+        status_dot.setStyleSheet('font-size:16px;color:#27E77A;background:transparent;')
+        footer_layout.addWidget(status_dot)
+        footer_version = QLabel(f'ZN Optimizer v{updater.APP_VERSION}')
+        footer_version.setStyleSheet('font-size:11px;color:#DED3E1;background:transparent;')
+        footer_layout.addWidget(footer_version)
+        footer_layout.addStretch()
+        footer_credit = QLabel('<span style="color:#BCA8C0">Desenvolvido por </span><b style="color:#E53C91">ZN</b>  ♛')
+        footer_credit.setStyleSheet('background:transparent;')
+        footer_layout.addWidget(footer_credit)
+        root_layout.addWidget(footer)
         s.run(cleaner.scan, s.got_tmp)
         if s.hw: s.set_hw(s.hw)
         else: s.run(hardware.detect, s.set_hw)
@@ -851,58 +1028,157 @@ class App(QMainWindow):
 
     # ---- Dashboard
     def p_dash(s):
-        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}'); scroll.viewport().setAutoFillBackground(False)
-        w = QWidget(); w.setAttribute(Qt.WA_TranslucentBackground, True); w.setStyleSheet('background: transparent;'); v = QVBoxLayout(w); v.setContentsMargins(18, 16, 18, 18); v.setSpacing(13)
-        top = QGridLayout(); top.setSpacing(12)
-        def summary(title, value, sub, icon, accent='#D34CDB'):
-            f = QFrame(); f.setObjectName('panel'); f.setMinimumHeight(116)
-            z = QVBoxLayout(f); z.setContentsMargins(15, 11, 15, 10); z.setSpacing(5)
-            hd = QHBoxLayout(); t = QLabel(title.upper()); t.setStyleSheet('font-size:10px;font-weight:700;letter-spacing:1px;color:#A99BB8'); ic = QLabel(icon); ic.setStyleSheet(f'font-size:18px;color:{accent}')
-            hd.addWidget(t); hd.addStretch(); hd.addWidget(ic); z.addLayout(hd)
-            val = QLabel(value); val.setStyleSheet(f'font-size:26px;font-weight:800;color:{accent}'); z.addWidget(val)
-            detail = QLabel(sub); detail.setStyleSheet('font-size:10px;color:#9C91AA'); z.addWidget(detail)
-            return f, val, detail
-        cards = [summary('RAM livre', '—', 'Memória disponível', '▣'), summary('Uptime', '—', 'Desde a inicialização', '◷', '#B64BD5'), summary('Memória', '—', 'Uso atual da memória', '▤', '#E14A9B'), summary('Armazenamento', '—', 'Unidade do sistema', '▰', '#B026FF')]
-        s.sum_vals = [x[1] for x in cards]; s.sum_subs = [x[2] for x in cards]
-        for i, (f, _, _) in enumerate(cards): top.addWidget(f, 0, i)
-        v.addLayout(top)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet('QScrollArea{background:transparent;border:none;} QScrollArea::viewport{background:transparent;}')
+        scroll.viewport().setAutoFillBackground(False)
 
-        mid = QGridLayout(); mid.setSpacing(12)
-        s.bars = Bars(); s.bars.setMinimumHeight(104); s.cpu_now = QLabel('—'); s.cpu_now.setStyleSheet('font-size:24px;font-weight:800;color:#D34CDB')
-        mid.addWidget(panel('CPU USAGE', s.bars, s.cpu_now), 0, 0, 1, 2)
-        s.sys_details = {}; det = QFrame(); det.setObjectName('panel'); dl = QVBoxLayout(det); dl.setContentsMargins(15, 12, 15, 12); dl.setSpacing(7)
-        dh = QLabel('SYSTEM DETAILS'); dh.setStyleSheet('font-weight:800;font-size:12px;color:#E7D5F0;letter-spacing:1px'); dl.addWidget(dh)
-        for key, label, default in [('os','Operating System','Windows'),('uptime','System Uptime','—'),('power','Power Mode','Equilibrado'),('cpu','Processor','Detectando...'),('gpu','Graphics','Detectando...'),('network','Network','Verificando...')]:
-            row = QHBoxLayout(); a = QLabel(label); a.setStyleSheet('color:#9C91AA;font-size:11px'); b = QLabel(default); b.setStyleSheet('color:#F0EAF5;font-size:11px;font-weight:600'); row.addWidget(a); row.addStretch(); row.addWidget(b); dl.addLayout(row); s.sys_details[key] = b
-        mid.addWidget(det, 0, 2, 1, 2)
-        right = QVBoxLayout(); right.setSpacing(10)
-        upd = QFrame(); upd.setObjectName('panel'); ul = QVBoxLayout(upd); ul.setContentsMargins(13, 11, 13, 11)
-        uh = QLabel('◈  UPDATES'); uh.setStyleSheet('font-size:12px;font-weight:800;color:#EAD5F4'); ul.addWidget(uh)
-        ul.addWidget(QLabel('<span style="color:#9C91AA">Versão</span><br><b>ZN Optimizer {updater.APP_VERSION}</b>'))
-        ul.addWidget(QLabel('<span style="color:#9C91AA">Status</span><br><span style="color:#45D6A0">● Pronto para uso</span>'))
-        ul.addWidget(QLabel('<span style="color:#9C91AA">RECURSOS</span><br>• Game Booster personalizado<br>• Monitoramento em tempo real<br>• Limpeza revisada pelo usuário'))
-        right.addWidget(upd, 3)
-        prot = QFrame(); prot.setObjectName('panel'); pl = QHBoxLayout(prot); pl.setContentsMargins(12, 9, 12, 9)
-        shield = QLabel('◉'); shield.setStyleSheet('font-size:22px;color:#39CFA5'); pl.addWidget(shield)
-        tx = QLabel('<b>System Protection</b><br><span style="color:#9C91AA;font-size:10px">Revise as alterações antes de aplicar</span>'); pl.addWidget(tx, 1)
-        right.addWidget(prot, 1); mid.addLayout(right, 0, 4)
-        for c in range(5): mid.setColumnStretch(c, 1)
-        v.addLayout(mid)
+        w = QWidget()
+        w.setAttribute(Qt.WA_TranslucentBackground, True)
+        w.setStyleSheet('background:transparent;')
+        v = QVBoxLayout(w)
+        v.setContentsMargins(20, 17, 20, 18)
+        v.setSpacing(15)
 
-        prof = QFrame(); prof.setObjectName('panel'); pv = QVBoxLayout(prof); pv.setContentsMargins(14, 12, 14, 14); pv.setSpacing(10)
-        ph = QHBoxLayout(); ttl = QLabel('🎮  GAME OPTIMIZATION PROFILES'); ttl.setStyleSheet('font-size:13px;font-weight:800;color:#F1E8F7'); ph.addWidget(ttl); ph.addStretch()
-        more = QLabel('Biblioteca de jogos  →'); more.setStyleSheet('color:#D34CDB;font-size:11px;font-weight:700'); ph.addWidget(more); pv.addLayout(ph)
-        cards_row = QHBoxLayout(); cards_row.setSpacing(12)
-        for name, subtitle, start, end, tag in [('FiveM','Perfil para GTA RP e estabilidade','#5A1648','#26163E','FIVEM OPTIMIZER'),('Free Fire (emulador)','Ajustes recomendados para emuladores','#741B55','#32114F','FREE FIRE'),('Valorant','Configuração competitiva e baixa latência','#4B174C','#17152E','COMPETITIVE')]:
-            f = QFrame(); f.setMinimumHeight(165); f.setStyleSheet(f'QFrame{{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {start},stop:1 {end});border:1px solid #7B3A91;border-radius:12px}}')
-            fv = QVBoxLayout(f); fv.setContentsMargins(15, 12, 15, 12)
-            tagl = QLabel(tag); tagl.setStyleSheet('font-size:9px;font-weight:800;letter-spacing:1px;color:#E9B9FF'); fv.addWidget(tagl)
-            name_l = QLabel('FREE FIRE' if name.startswith('Free') else name.upper()); name_l.setStyleSheet('font-size:22px;font-weight:900;font-style:italic;color:white'); fv.addWidget(name_l)
-            desc = QLabel(subtitle); desc.setStyleSheet('font-size:10px;color:#E4D6EA'); fv.addWidget(desc); fv.addStretch()
-            b = QPushButton('CONFIGURAR  →'); b.setObjectName('ctaP' if name.startswith('Free') else 'ctaR'); b.clicked.connect(lambda _=False, n=name: s.open_game(n, True)); fv.addWidget(b)
-            cards_row.addWidget(f, 1)
-        pv.addLayout(cards_row); v.addWidget(prof); v.addStretch(1)
-        scroll.setWidget(w); return scroll
+        heading = QVBoxLayout()
+        heading.setSpacing(3)
+        title = QLabel('INÍCIO')
+        title.setObjectName('h1')
+        subtitle = QLabel('Tudo o que você precisa para acompanhar e cuidar do seu PC.')
+        subtitle.setStyleSheet('font-size:12px;color:#B9AABD;background:transparent;')
+        heading.addWidget(title)
+        heading.addWidget(subtitle)
+        v.addLayout(heading)
+
+        hero_row = QHBoxLayout()
+        hero_row.setSpacing(14)
+        artwork = BannerArt(resource_path(os.path.join('assets', 'zn_optimizer_banner.png')))
+        hero_row.addWidget(artwork, 3)
+
+        status = QFrame()
+        status.setObjectName('panel')
+        status.setMinimumWidth(300)
+        status.setMaximumWidth(390)
+        status_layout = QVBoxLayout(status)
+        status_layout.setContentsMargins(20, 18, 20, 18)
+        status_layout.setSpacing(10)
+
+        status_top = QHBoxLayout()
+        status_icon = QLabel('✓')
+        status_icon.setStyleSheet('font-size:52px;font-weight:900;color:#2EEA78;background:transparent;')
+        status_top.addWidget(status_icon)
+        status_text = QVBoxLayout()
+        status_title = QLabel('Monitoramento ativo')
+        status_title.setStyleSheet('font-size:20px;font-weight:900;color:#35E980;background:transparent;')
+        status_desc = QLabel('Acompanhe seu PC e escolha os ajustes que deseja aplicar.')
+        status_desc.setWordWrap(True)
+        status_desc.setStyleSheet('font-size:12px;color:#E6DAE7;background:transparent;')
+        status_text.addWidget(status_title)
+        status_text.addWidget(status_desc)
+        status_top.addLayout(status_text, 1)
+        status_layout.addLayout(status_top)
+        status_layout.addStretch(1)
+
+        optimize_btn = QPushButton('🚀   Otimizar Agora')
+        optimize_btn.setObjectName('cta')
+        optimize_btn.setMinimumHeight(62)
+        optimize_btn.setCursor(Qt.PointingHandCursor)
+        optimize_btn.clicked.connect(s.smart)
+        status_layout.addWidget(optimize_btn)
+        hero_row.addWidget(status, 2)
+        v.addLayout(hero_row)
+
+        quick_title = QLabel('ATALHOS RÁPIDOS')
+        quick_title.setStyleSheet('font-size:12px;font-weight:900;letter-spacing:2px;color:#DCC5E0;background:transparent;')
+        v.addWidget(quick_title)
+
+        quick_row = QHBoxLayout()
+        quick_row.setSpacing(12)
+
+        def quick_action(title_text, description, symbol, callback):
+            button = QPushButton()
+            button.setObjectName('quickTile')
+            button.setMinimumHeight(138)
+            button.setCursor(Qt.PointingHandCursor)
+            button.clicked.connect(callback)
+            layout = QVBoxLayout(button)
+            layout.setContentsMargins(10, 11, 10, 10)
+            layout.setSpacing(5)
+            icon = QLabel(symbol)
+            icon.setAlignment(Qt.AlignCenter)
+            icon.setStyleSheet('font-size:34px;color:#C53BEE;background:transparent;')
+            label = QLabel(title_text)
+            label.setAlignment(Qt.AlignCenter)
+            label.setWordWrap(True)
+            label.setStyleSheet('font-size:15px;font-weight:800;color:#FFFFFF;background:transparent;')
+            detail = QLabel(description)
+            detail.setAlignment(Qt.AlignCenter)
+            detail.setWordWrap(True)
+            detail.setStyleSheet('font-size:10px;color:#AFA0B8;background:transparent;')
+            for item in (icon, label, detail):
+                item.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+                layout.addWidget(item)
+            return button
+
+        quick_row.addWidget(quick_action('Acelere seu PC', 'Análise e ajustes recomendados', 'ϟ', s.smart), 1)
+        quick_row.addWidget(quick_action('Limpe arquivos', 'Revise temporários antes de remover', '✦', lambda: (s.go(1), s.scan())), 1)
+        quick_row.addWidget(quick_action('Melhore seus jogos', 'Perfis para seus jogos favoritos', '🎮', lambda: s.go(2)), 1)
+        quick_row.addWidget(quick_action('Mais FPS', 'Encontre gargalos do seu PC', '⚡', lambda: s.go(7)), 1)
+        v.addLayout(quick_row)
+
+        summary_title = QLabel('VISÃO GERAL DO PC')
+        summary_title.setStyleSheet('font-size:12px;font-weight:900;letter-spacing:2px;color:#DCC5E0;background:transparent;')
+        v.addWidget(summary_title)
+
+        stats = QGridLayout()
+        stats.setHorizontalSpacing(12)
+        stats.setVerticalSpacing(10)
+
+        def summary(title_text, value, detail, symbol, accent):
+            frame = QFrame()
+            frame.setObjectName('panel')
+            frame.setMinimumHeight(105)
+            box = QVBoxLayout(frame)
+            box.setContentsMargins(14, 10, 14, 10)
+            box.setSpacing(4)
+            head = QHBoxLayout()
+            name = QLabel(title_text.upper())
+            name.setStyleSheet('font-size:10px;font-weight:800;letter-spacing:1px;color:#BCA9C2;background:transparent;')
+            icon = QLabel(symbol)
+            icon.setStyleSheet(f'font-size:18px;color:{accent};background:transparent;')
+            head.addWidget(name)
+            head.addStretch()
+            head.addWidget(icon)
+            box.addLayout(head)
+            val = QLabel(value)
+            val.setStyleSheet(f'font-size:24px;font-weight:900;color:{accent};background:transparent;')
+            box.addWidget(val)
+            sub = QLabel(detail)
+            sub.setStyleSheet('font-size:10px;color:#A99AAE;background:transparent;')
+            sub.setWordWrap(True)
+            box.addWidget(sub)
+            return frame, val, sub
+
+        cards = [
+            summary('RAM livre', '—', 'Memória disponível', '▣', '#ED367A'),
+            summary('Uptime', '—', 'Desde a inicialização', '◷', '#C34BEA'),
+            summary('Memória', '—', 'Uso atual da memória', '▤', '#E64B9C'),
+            summary('Armazenamento', '—', 'Unidade do sistema', '▰', '#A83CE2')
+        ]
+        s.sum_vals = [x[1] for x in cards]
+        s.sum_subs = [x[2] for x in cards]
+        for i, (frame, _, _) in enumerate(cards):
+            stats.addWidget(frame, 0, i)
+        v.addLayout(stats)
+
+        note = QLabel('Os ajustes são apresentados para revisão. O ZN só aplica alterações quando você confirma.')
+        note.setWordWrap(True)
+        note.setStyleSheet('font-size:10px;color:#AFA0B8;padding:4px 2px;background:transparent;')
+        v.addWidget(note)
+
+        scroll.setWidget(w)
+        return scroll
 
     def set_hw(s, h):
         s.hw = h
