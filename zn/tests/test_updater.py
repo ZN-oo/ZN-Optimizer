@@ -127,7 +127,7 @@ class UpdaterTests(unittest.TestCase):
             args, kwargs = popen.call_args
             self.assertEqual(args[0][0], "powershell.exe")
             self.assertEqual(args[0][-2], "-File")
-            self.assertEqual(args[0][-1], script)
+            self.assertEqual(os.path.normcase(os.path.realpath(args[0][-1])), os.path.normcase(os.path.realpath(script)))
             self.assertEqual(kwargs["cwd"], td)
             self.assertTrue(kwargs["close_fds"])
 
